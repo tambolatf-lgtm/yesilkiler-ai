@@ -1417,7 +1417,7 @@
         // HTML kaçış (kullanıcı/AI kaynaklı metinlerin güvenle gösterilmesi için)
         function escapeHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, ch => ({
-                '&': '&', '<': '<', '>': '>', '"': '"', "'": '&#39;'
+                '&': String.fromCharCode(38) + 'amp;', '<': String.fromCharCode(38) + 'lt;', '>': String.fromCharCode(38) + 'gt;', '"': String.fromCharCode(38) + 'quot;', "'": String.fromCharCode(38) + '#39;'
             }[ch]));
         }
 
@@ -3907,7 +3907,7 @@
                 .map(d => ({ d, s: scoreDish(d, day, usedNames), a: analyzeDish(d) }))
                 .sort((x, y) => y.s - x.s);
             document.getElementById('menu-pick-list').innerHTML = options.map(({ d, a }) => `
-                <button type="button" onclick="pickMenuDish('${escapeHtml(d.name).replace(/'/g, '&#39;')}')" class="w-full text-left p-3 rounded-2xl border ${menuPlan[slot][day] === d.name ? 'border-emerald-500 bg-emerald-50/60' : 'border-sage-200 bg-white hover:border-emerald-300'} transition-all flex items-start gap-3">
+                <button type="button" onclick="pickMenuDish('${escapeHtml(d.name).replace(/'/g, String.fromCharCode(38) + '#39;')}')" class="w-full text-left p-3 rounded-2xl border ${menuPlan[slot][day] === d.name ? 'border-emerald-500 bg-emerald-50/60' : 'border-sage-200 bg-white hover:border-emerald-300'} transition-all flex items-start gap-3">
                     <span class="text-xl">${d.emoji}</span>
                     <span class="flex-1 min-w-0">
                         <span class="block text-sm font-bold text-slate-900">${escapeHtml(d.name)}</span>
