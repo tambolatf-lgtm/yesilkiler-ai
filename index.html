@@ -1,0 +1,1001 @@
+[... earlier output omitted: 3233 lines, 214831 characters dropped from the start ...]
+            }
+
+            impactStats.streakDays += 1;
+            impactStats.greenPoints += 100;
+
+            saveAllState();
+            renderPantry();
+            updatePriorityChips();
+            updateImpactUI();
+            renderImpactCharts();
+            renderBadges();
+            showToast('Afiyet olsun! Tarif uygulandı ve malzemeler israftan kurtarıldı (+100 Puan).', 'success');
+        }
+
+        // =========================================================================
+        // 6. ETKİ RAPORUM: KAYMASIZ GRAFİKLER, ROZETLER & SÜRDÜRÜLEBİLİRLİK KARNESİ
+        // =========================================================================
+        function updateImpactUI() {
+            document.getElementById('header-streak-days').textContent = `${impactStats.streakDays} Gün`;
+            document.getElementById('header-green-points').textContent = `${impactStats.greenPoints} YP`;
+
+            document.getElementById('impact-water-liters').textContent = `${impactStats.savedWaterLiters.toLocaleString('tr-TR')} L`;
+            document.getElementById('impact-showers-count').textContent = `${Math.max(1, Math.round(impactStats.savedWaterLiters / 50))} duş`;
+
+            document.getElementById('impact-co2-kg').textContent = `${impactStats.savedCo2Kg.toFixed(1)} kg CO₂e`;
+            document.getElementById('impact-km-count').textContent = `${Math.max(1, Math.round(impactStats.savedCo2Kg * 5))} km`;
+
+            document.getElementById('impact-energy-kwh').textContent = `${impactStats.savedEnergyKwh.toFixed(1)} kWh`;
+            document.getElementById('impact-food-kg').textContent = `${impactStats.savedFoodKg.toFixed(2)} kg`;
+
+            document.getElementById('impact-money-tl').textContent = `₺${impactStats.savedMoneyTl.toLocaleString('tr-TR')}`;
+            document.getElementById('impact-meals-count').textContent = `${Math.max(1, Math.round(impactStats.savedFoodKg * 2.5))} porsiyon`;
+
+            document.getElementById('gamification-streak-val').textContent = `${impactStats.streakDays} Günlük Seri`;
+            document.getElementById('gamification-points-val').textContent = `${impactStats.greenPoints} Yeşil Puan`;
+        }
+
+        // Yüzdesel Sabit Yükseklikli (h-48) Haftalık Grafik & Kategori İlerleme Çubukları (Sıfır Kayma Garantili)
+        function renderImpactCharts() {
+            const barsContainer = document.getElementById('weekly-bars-container');
+            if (barsContainer) {
+                const weekdayShort = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+                const daysLabels = Array.from({ length: 7 }, (_, i) => {
+                    const d = new Date();
+                    d.setDate(d.getDate() - (6 - i));
+                    return weekdayShort[d.getDay()];
+                });
+                const values = impactStats.weeklyKg || [0.55, 0.75, 0.60, 0.85, 0.70, 0.80, 0.60];
+                const maxVal = Math.max(...values, 1.2);
+
+                barsContainer.innerHTML = values.map((val, i) => {
+                    const heightPct = Math.min(100, Math.max(15, Math.round((val / maxVal) * 100)));
+                    const isToday = i === 6;
+                    return `
+                        <div class="h-full flex flex-col items-center justify-end gap-1.5 min-w-0">
+                            <span class="text-[10px] sm:text-xs font-extrabold ${isToday ? 'text-emerald-700' : 'text-slate-600'} truncate">${val.toFixed(2)}</span>
+                            <div class="w-full max-w-[34px] flex-1 bg-slate-100 rounded-xl flex items-end p-0.5 overflow-hidden">
+                                <div class="w-full ${isToday ? 'bg-gradient-to-t from-emerald-600 to-teal-400' : 'bg-emerald-500'} rounded-lg transition-all duration-500" style="height: ${heightPct}%"></div>
+                            </div>
+                            <span class="text-[11px] font-bold ${isToday ? 'text-emerald-800 underline' : 'text-slate-500'}">${daysLabels[i]}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const catContainer = document.getElementById('category-progress-list');
+            if (catContainer) {
+                const breakdown = impactStats.categoryBreakdown || {};
+                const entries = Object.entries(breakdown);
+                const totalKg = entries.reduce((sum, [, v]) => sum + v, 0) || 1;
+                const barColors = ['bg-emerald-500', 'bg-sky-500', 'bg-amber-500', 'bg-indigo-500'];
+
+                catContainer.innerHTML = entries.map(([catName, kgVal], idx) => {
+                    const pct = Math.min(100, Math.round((kgVal / totalKg) * 100));
+                    return `
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex items-center justify-between text-xs gap-2">
+                                <span class="font-bold text-slate-700 truncate">${catName}</span>
+                                <span class="font-extrabold text-slate-900 shrink-0">${kgVal.toFixed(2)} kg (%${pct})</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full ${barColors[idx % barColors.length]} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function getBadgesData() {
+            return [
+                {
+                    title: 'Su Koruyucusu',
+                    desc: '2.000 Litre üzeri tarımsal su tasarrufu sağla',
+                    icon: 'fa-droplet',
+                    unlocked: impactStats.savedWaterLiters >= 2000,
+                    progress: Math.min(100, Math.round((impactStats.savedWaterLiters / 2000) * 100))
+                },
+                {
+                    title: 'Kiler Ustası',
+                    desc: 'En az 5 gün üst üste Sıfır Atık Serisi yakala',
+                    icon: 'fa-fire',
+                    unlocked: impactStats.streakDays >= 5,
+                    progress: Math.min(100, Math.round((impactStats.streakDays / 5) * 100))
+                },
+                {
+                    title: 'Buzul Kurtarıcı',
+                    desc: '3 ürünü derin dondurucuya aktararak ömrünü uzat',
+                    icon: 'fa-icicles',
+                    unlocked: (impactStats.freezerSavedCount || 0) >= 3,
+                    progress: Math.min(100, Math.round(((impactStats.freezerSavedCount || 0) / 3) * 100))
+                },
+                {
+                    title: 'Sıfır Atık Şampiyonu',
+                    desc: 'Toplam 6 kg gıdayı çöpe gitmekten kurtar',
+                    icon: 'fa-trophy',
+                    unlocked: impactStats.savedFoodKg >= 6.0,
+                    progress: Math.min(100, Math.round((impactStats.savedFoodKg / 6.0) * 100))
+                }
+            ];
+        }
+
+        function renderBadges() {
+            const grid = document.getElementById('badges-grid');
+            if (!grid) return;
+
+            const badges = getBadgesData();
+            grid.innerHTML = badges.map(b => `
+                <div class="p-4 rounded-2xl border ${b.unlocked ? 'border-emerald-300 bg-gradient-to-br from-emerald-50/80 to-white shadow-2xs' : 'border-slate-200 bg-slate-50/70 opacity-80'} h-full flex flex-col justify-between space-y-3 overflow-hidden min-w-0">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="w-10 h-10 rounded-xl ${b.unlocked ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-500'} flex items-center justify-center text-base shrink-0">
+                            <i class="fa-solid ${b.icon}"></i>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${b.unlocked ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}">
+                            ${b.unlocked ? '✓ KAZANILDI' : `%${b.progress}`}
+                        </span>
+                    </div>
+                    <div class="min-w-0">
+                        <h4 class="font-bold text-slate-900 text-sm truncate">${b.title}</h4>
+                        <p class="text-xs text-slate-500 mt-0.5 leading-snug line-clamp-2">${b.desc}</p>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                        <div class="h-full ${b.unlocked ? 'bg-emerald-500' : 'bg-slate-400'} rounded-full transition-all" style="width: ${b.progress}%"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openReportCardModal() {
+            const badges = getBadgesData();
+            const unlockedCount = badges.filter(b => b.unlocked).length;
+
+            document.getElementById('card-food-kg').textContent = `${impactStats.savedFoodKg.toFixed(2)} kg`;
+            document.getElementById('card-streak').innerHTML = `<i class="fa-solid fa-fire mr-1"></i>${impactStats.streakDays} Günlük Sıfır Atık Serisi`;
+            document.getElementById('card-water').textContent = `${impactStats.savedWaterLiters.toLocaleString('tr-TR')} Litre`;
+            document.getElementById('card-water-eq').textContent = `≈ ${Math.max(1, Math.round(impactStats.savedWaterLiters / 50))} duş suyuna eşdeğer`;
+            document.getElementById('card-co2').textContent = `${impactStats.savedCo2Kg.toFixed(1)} kg CO₂e`;
+            document.getElementById('card-co2-eq').textContent = `≈ ${Math.max(1, Math.round(impactStats.savedCo2Kg * 5))} km araç yolculuğu`;
+            document.getElementById('card-energy').textContent = `${impactStats.savedEnergyKwh.toFixed(1)} kWh`;
+            document.getElementById('card-money').textContent = `₺${impactStats.savedMoneyTl.toLocaleString('tr-TR')}`;
+            document.getElementById('card-badges-count').textContent = `${unlockedCount}/${badges.length} Rozet Açık`;
+
+            document.getElementById('report-card-modal').classList.remove('hidden');
+        }
+
+        function closeReportCardModal() {
+            document.getElementById('report-card-modal').classList.add('hidden');
+        }
+
+        function copyReportSummary() {
+            const summary = `🌱 YeşilKiler AI Sürdürülebilirlik Karnem:\n• Kurtarılan Gıda: ${impactStats.savedFoodKg.toFixed(2)} kg\n• Su Tasarrufu: ${impactStats.savedWaterLiters.toLocaleString('tr-TR')} Litre (≈ ${Math.round(impactStats.savedWaterLiters / 50)} duş süresi)\n• Önlenen Karbon: ${impactStats.savedCo2Kg.toFixed(1)} kg CO₂e (≈ ${Math.round(impactStats.savedCo2Kg * 5)} km araç emisyonu)\n• Enerji & Bütçe: ${impactStats.savedEnergyKwh.toFixed(1)} kWh / ₺${impactStats.savedMoneyTl}\n• Sıfır Atık Serisi: ${impactStats.streakDays} Gün 🔥`;
+
+            const area = document.createElement('textarea');
+            area.value = summary;
+            document.body.appendChild(area);
+            area.select();
+            document.execCommand('copy');
+            document.body.removeChild(area);
+            showToast('Sürdürülebilirlik karnesi özeti panoya kopyalandı!', 'success');
+        }
+
+        // =========================================================================
+        // 7. YENİ ÖZELLİKLER (v4.0)
+        // =========================================================================
+
+        // ---------- Yardımcılar ----------
+        function ykUid(prefix) {
+            return prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+        }
+
+        function ykNormalize(str) {
+            return String(str || '').toLocaleLowerCase('tr-TR')
+                .replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i')
+                .replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u').replace(/â/g, 'a');
+        }
+
+        function downloadTextFile(filename, content, mime) {
+            try {
+                const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
+                return true;
+            } catch (e) {
+                showToast('Dosya indirilemedi. Tarayıcınız indirmeyi engellemiş olabilir.', 'error');
+                return false;
+            }
+        }
+
+        function refreshAllViews() {
+            renderPantry();
+            renderShoppingList();
+            updatePriorityChips();
+            updateImpactUI();
+            renderImpactCharts();
+            renderBadges();
+            if (typeof renderWeeklyMenu === 'function') renderWeeklyMenu();
+            if (typeof renderShoppingSuggestions === 'function') renderShoppingSuggestions();
+        }
+
+        // ---------- 7.1 Koyu Tema ----------
+        function updateThemeButtons() {
+            const dark = document.documentElement.classList.contains('dark');
+            document.querySelectorAll('.theme-toggle-icon').forEach(i => {
+                i.className = 'theme-toggle-icon fa-solid ' + (dark ? 'fa-sun' : 'fa-moon');
+            });
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', dark ? '#0b1410' : '#059669');
+        }
+
+        function toggleDarkMode() {
+            const dark = !document.documentElement.classList.contains('dark');
+            document.documentElement.classList.toggle('dark', dark);
+            try { localStorage.setItem('yesilkiler_theme_v4', dark ? 'dark' : 'light'); } catch (e) {}
+            updateThemeButtons();
+            showToast(dark ? 'Koyu tema açıldı 🌙' : 'Açık tema açıldı ☀️', 'info');
+        }
+
+        // ---------- 7.2 Ürün Düzenleme ----------
+        function openEditItemModal(itemId) {
+            const item = pantryItems.find(i => i.id === itemId);
+            if (!item) return;
+            document.getElementById('edit-id').value = item.id;
+            document.getElementById('edit-name').value = item.name;
+            const catSel = document.getElementById('edit-category');
+            if (![...catSel.options].some(o => o.value === item.category)) {
+                const opt = document.createElement('option');
+                opt.value = item.category; opt.textContent = item.category;
+                catSel.appendChild(opt);
+            }
+            catSel.value = item.category;
+            document.getElementById('edit-quantity').value = item.quantity;
+            const stSel = document.getElementById('edit-storage');
+            if (![...stSel.options].some(o => o.value === item.storage)) {
+                const opt = document.createElement('option');
+                opt.value = item.storage; opt.textContent = item.storage;
+                stSel.appendChild(opt);
+            }
+            stSel.value = item.storage;
+            document.getElementById('edit-expiry').value = item.expiryDate;
+            document.getElementById('edit-note').value = item.freshnessNote || '';
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        function closeEditItemModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+        }
+
+        function submitEditItem(event) {
+            event.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const item = pantryItems.find(i => i.id === id);
+            if (!item) { closeEditItemModal(); return; }
+            const name = document.getElementById('edit-name').value.trim();
+            const quantity = document.getElementById('edit-quantity').value.trim();
+            const expiryDate = document.getElementById('edit-expiry').value;
+            if (!name || !quantity || !expiryDate) {
+                showToast('Lütfen ürün adı, miktar ve son tüketim tarihini doldurun.', 'warning');
+                return;
+            }
+            item.name = name;
+            item.quantity = quantity;
+            item.category = document.getElementById('edit-category').value;
+            item.storage = document.getElementById('edit-storage').value;
+            item.expiryDate = expiryDate;
+            item.freshnessNote = document.getElementById('edit-note').value.trim() || item.freshnessNote;
+            saveAllState();
+            refreshAllViews();
+            closeEditItemModal();
+            showToast('"' + name + '" güncellendi.', 'success');
+        }
+
+        // ---------- 7.3 Kiler Sıralama ----------
+        let pantrySortMode = 'expiry';
+        try { pantrySortMode = localStorage.getItem('yesilkiler_sort_v4') || 'expiry'; } catch (e) {}
+
+        function setPantrySort(mode) {
+            pantrySortMode = mode;
+            try { localStorage.setItem('yesilkiler_sort_v4', mode); } catch (e) {}
+            renderPantry();
+        }
+
+        function sortPantryItems(items) {
+            const arr = [...items];
+            if (pantrySortMode === 'name') arr.sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+            else if (pantrySortMode === 'freshness') arr.sort((a, b) => (a.freshnessScore ?? 85) - (b.freshnessScore ?? 85));
+            else if (pantrySortMode === 'category') arr.sort((a, b) => a.category.localeCompare(b.category, 'tr') || getDaysRemaining(a.expiryDate) - getDaysRemaining(b.expiryDate));
+            else arr.sort((a, b) => getDaysRemaining(a.expiryDate) - getDaysRemaining(b.expiryDate));
+            return arr;
+        }
+
+        // ---------- 7.4 Hızlı Şablon / Hazır Ürün Paketleri ----------
+        const QUICK_PACKS = [
+            { id: 'kahvalti', emoji: '🍳', title: 'Kahvaltılık Paketi', desc: 'Peynir, yumurta, zeytin, tereyağı, domates, salatalık', items: [
+                ['Beyaz Peynir', 'Süt Ürünü', '400 gr', 0.4, 'Buzdolabı', 14],
+                ['Yumurta', 'Süt Ürünü', '10 adet', 0.6, 'Buzdolabı', 21],
+                ['Siyah Zeytin', 'Diğer', '500 gr', 0.5, 'Buzdolabı', 60],
+                ['Tereyağı', 'Süt Ürünü', '250 gr', 0.25, 'Buzdolabı', 30],
+                ['Salkım Domates', 'Sebze', '500 gr', 0.5, 'Buzdolabı', 6],
+                ['Salatalık', 'Sebze', '500 gr', 0.5, 'Buzdolabı', 5]
+            ]},
+            { id: 'sebze', emoji: '🥦', title: 'Sebze Paketi', desc: 'Patates, soğan, havuç, biber, ıspanak', items: [
+                ['Patates', 'Sebze', '2 kg', 2.0, 'Kiler', 21],
+                ['Kuru Soğan', 'Sebze', '1 kg', 1.0, 'Kiler', 30],
+                ['Havuç', 'Sebze', '500 gr', 0.5, 'Buzdolabı', 14],
+                ['Yeşil Biber', 'Sebze', '400 gr', 0.4, 'Buzdolabı', 6],
+                ['Taze Ispanak', 'Sebze', '1 bağ', 0.3, 'Buzdolabı', 3]
+            ]},
+            { id: 'meyve', emoji: '🍇', title: 'Meyve Paketi', desc: 'Elma, muz, portakal, limon', items: [
+                ['Kırmızı Elma', 'Meyve', '1 kg', 1.0, 'Buzdolabı', 21],
+                ['Yerli Muz', 'Meyve', '1 kg', 1.0, 'Kiler', 5],
+                ['Portakal', 'Meyve', '1 kg', 1.0, 'Buzdolabı', 14],
+                ['Limon', 'Meyve', '500 gr', 0.5, 'Buzdolabı', 21]
+            ]},
+            { id: 'kiler', emoji: '🌾', title: 'Kiler Temelleri', desc: 'Pirinç, bulgur, makarna, mercimek, un, zeytinyağı', items: [
+                ['Pirinç', 'Bakliyat & Tahıl', '1 kg', 1.0, 'Kiler', 365],
+                ['Bulgur', 'Bakliyat & Tahıl', '1 kg', 1.0, 'Kiler', 365],
+                ['Makarna', 'Bakliyat & Tahıl', '500 gr', 0.5, 'Kiler', 365],
+                ['Kırmızı Mercimek', 'Bakliyat & Tahıl', '1 kg', 1.0, 'Kiler', 365],
+                ['Un', 'Bakliyat & Tahıl', '2 kg', 2.0, 'Kiler', 180],
+                ['Zeytinyağı', 'Diğer', '1 Litre', 0.9, 'Kiler', 365]
+            ]},
+            { id: 'sut', emoji: '🥛', title: 'Süt Ürünleri', desc: 'Süt, yoğurt, kaşar, ayran', items: [
+                ['Günlük Süt', 'Süt Ürünü', '1 Litre', 1.0, 'Buzdolabı', 4],
+                ['Yoğurt', 'Süt Ürünü', '1 kg', 1.0, 'Buzdolabı', 10],
+                ['Kaşar Peyniri', 'Süt Ürünü', '400 gr', 0.4, 'Buzdolabı', 20],
+                ['Ayran', 'Süt Ürünü', '1 Litre', 1.0, 'Buzdolabı', 7]
+            ]},
+            { id: 'protein', emoji: '🍗', title: 'Protein Paketi', desc: 'Tavuk, kıyma, balık (dondurucuya uygun)', items: [
+                ['Tavuk Göğsü', 'Et & Tavuk & Balık', '1 kg', 1.0, 'Buzdolabı', 2],
+                ['Dana Kıyma', 'Et & Tavuk & Balık', '500 gr', 0.5, 'Buzdolabı', 2],
+                ['Balık', 'Et & Tavuk & Balık', '600 gr', 0.6, 'Derin Dondurucu', 90]
+            ]}
+        ];
+
+        function renderQuickPacks() {
+            const el = document.getElementById('quick-packs');
+            if (!el) return;
+            el.innerHTML = QUICK_PACKS.map(p => `
+                <button type="button" onclick="addQuickPack('${p.id}')" title="${escapeHtml(p.desc)}" class="shrink-0 text-left px-3.5 py-2.5 rounded-2xl border border-sage-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/50 transition-all flex items-center gap-2.5 group">
+                    <span class="text-xl">${p.emoji}</span>
+                    <span class="min-w-0">
+                        <span class="block text-xs font-bold text-slate-800 group-hover:text-emerald-800 whitespace-nowrap">${escapeHtml(p.title)}</span>
+                        <span class="block text-[10px] text-slate-500 whitespace-nowrap">${p.items.length} ürün • tek tıkla ekle</span>
+                    </span>
+                    <i class="fa-solid fa-circle-plus text-emerald-600 text-sm"></i>
+                </button>`).join('');
+        }
+
+        function addQuickPack(packId) {
+            const pack = QUICK_PACKS.find(p => p.id === packId);
+            if (!pack) return;
+            let added = 0, skipped = 0;
+            pack.items.forEach(([name, category, quantity, weightKg, storage, days]) => {
+                const exists = pantryItems.some(i => ykNormalize(i.name) === ykNormalize(name));
+                if (exists) { skipped++; return; }
+                pantryItems.unshift({
+                    id: ykUid('item'), name, category, quantity, weightKg, storage,
+                    expiryDate: getDateOffset(days), freshnessScore: 95,
+                    freshnessNote: pack.title + ' şablonu ile eklendi'
+                });
+                added++;
+            });
+            saveAllState();
+            refreshAllViews();
+            if (added === 0) showToast(pack.title + ' içindeki ürünlerin tümü zaten kilerinizde var.', 'info');
+            else showToast(pack.title + ': ' + added + ' ürün kilere eklendi' + (skipped ? ' (' + skipped + ' ürün zaten vardı, atlandı)' : '') + '.', 'success');
+        }
+
+        // ---------- 7.5 Akıllı Alışveriş: öneriler + satın alındı → kilere ekle ----------
+        function renderShoppingSuggestions() {
+            const box = document.getElementById('shopping-suggestions');
+            if (!box) return;
+            const inList = new Set(shoppingList.map(s => ykNormalize(s.name)));
+            const candidates = pantryItems
+                .filter(i => getDaysRemaining(i.expiryDate) <= 1)
+                .filter(i => !inList.has(ykNormalize(i.name)))
+                .sort((a, b) => getDaysRemaining(a.expiryDate) - getDaysRemaining(b.expiryDate));
+            const seen = new Set();
+            const uniq = candidates.filter(i => { const k = ykNormalize(i.name); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 6);
+            if (uniq.length === 0) {
+                box.innerHTML = '<p class="text-[11px] text-slate-500"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Şu an yenilenmesi önerilen kritik ürün yok.</p>';
+                return;
+            }
+            box.innerHTML = '<div class="flex flex-wrap gap-1.5">' + uniq.map(i => {
+                const d = getDaysRemaining(i.expiryDate);
+                const tag = d < 0 ? 'süresi geçti' : d === 0 ? 'bugün son' : 'yarın son';
+                return `<button type="button" onclick="addSuggestionToShopping('${escapeJsId(i.id)}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-amber-300 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 transition-colors">
+                    <i class="fa-solid fa-plus text-[9px]"></i><span>${escapeHtml(i.name)}</span><span class="text-[10px] text-rose-600 font-bold">${tag}</span></button>`;
+            }).join('') + '</div>';
+        }
+
+        function addSuggestionToShopping(itemId) {
+            const item = pantryItems.find(i => i.id === itemId);
+            if (!item) return;
+            if (shoppingList.some(s => ykNormalize(s.name) === ykNormalize(item.name))) {
+                showToast('"' + item.name + '" zaten alışveriş listenizde.', 'info');
+                return;
+            }
+            shoppingList.unshift({ id: ykUid('shop'), name: item.name, quantity: item.quantity, checked: false, note: 'Kilerde tükenmek üzere, yenilenmeli' });
+            saveAllState();
+            renderShoppingList();
+            showToast('"' + item.name + '" alışveriş listesine eklendi.', 'success');
+        }
+
+        function guessCategoryFromName(name) {
+            const n = ykNormalize(name);
+            const rules = [
+                ['Süt Ürünü', ['sut', 'peynir', 'yogurt', 'yumurta', 'tereyag', 'kasar', 'ayran', 'krema']],
+                ['Et & Tavuk & Balık', ['kiyma', 'tavuk', 'et ', 'balik', 'kofte', 'sucuk', 'somon']],
+                ['Unlu Mamul', ['ekmek', 'borek', 'pogaca', 'simit', 'lavaş', 'lavas']],
+                ['Bakliyat & Tahıl', ['pirinc', 'bulgur', 'makarna', 'mercimek', 'nohut', 'fasulye kuru', 'un', 'yulaf']],
+                ['Meyve', ['elma', 'muz', 'portakal', 'limon', 'armut', 'uzum', 'cilek', 'mandalina', 'kayisi']],
+                ['Sebze', ['domates', 'biber', 'salatalik', 'patates', 'sogan', 'havuc', 'ispanak', 'marul', 'patlican', 'kabak', 'sarimsak', 'mantar', 'maydanoz', 'lahana']]
+            ];
+            for (const [cat, keys] of rules) {
+                if (keys.some(k => (k.endsWith(' ') ? (n + ' ').includes(k) : n.includes(k)))) return cat;
+            }
+            return 'Diğer';
+        }
+
+        function defaultShelfLife(category, storage) {
+            if (storage === 'Derin Dondurucu') return 90;
+            const map = { 'Sebze': 6, 'Meyve': 7, 'Süt Ürünü': 7, 'Et & Tavuk & Balık': 2, 'Unlu Mamul': 3, 'Bakliyat & Tahıl': 365, 'Diğer': 60 };
+            return map[category] ?? 7;
+        }
+
+        function moveCheckedShoppingToPantry() {
+            const checked = shoppingList.filter(s => s.checked);
+            if (checked.length === 0) {
+                showToast('Önce satın aldığınız ürünleri işaretleyin.', 'warning');
+                return;
+            }
+            checked.forEach(s => {
+                const category = guessCategoryFromName(s.name);
+                const storage = (category === 'Bakliyat & Tahıl') ? 'Kiler' : (category === 'Unlu Mamul' ? 'Kiler' : 'Buzdolabı');
+                pantryItems.unshift({
+                    id: ykUid('item'),
+                    name: s.name,
+                    category,
+                    quantity: s.quantity || '1 adet',
+                    weightKg: 0.4,
+                    storage,
+                    expiryDate: getDateOffset(defaultShelfLife(category, storage)),
+                    freshnessScore: 96,
+                    freshnessNote: 'Alışverişten satın alındı ve kilere eklendi'
+                });
+            });
+            shoppingList = shoppingList.filter(s => !s.checked);
+            saveAllState();
+            refreshAllViews();
+            showToast(checked.length + ' ürün satın alındı ve Akıllı Kilerinize eklendi 🛒➡️🧺', 'success');
+        }
+
+        // ---------- 7.6 Haftalık Menü Planlayıcı ----------
+        const MENU_SLOTS = [['kahvalti', 'Kahvaltı', '🍳'], ['ogle', 'Öğle', '🥗'], ['aksam', 'Akşam', '🍲']];
+        const MENU_DISHES = [
+            { name: 'Menemen', slot: 'kahvalti', emoji: '🍳', keys: ['domates', 'biber', 'yumurta'] },
+            { name: 'Peynirli & Domatesli Omlet', slot: 'kahvalti', emoji: '🧀', keys: ['yumurta', 'peynir', 'domates'] },
+            { name: 'Ispanaklı Yumurta', slot: 'kahvalti', emoji: '🥬', keys: ['ispanak', 'yumurta'] },
+            { name: 'Muzlu Yulaflı Krep', slot: 'kahvalti', emoji: '🍌', keys: ['muz', 'sut', 'yumurta'] },
+            { name: 'Bayat Ekmekten Yumurtalı Ekmek', slot: 'kahvalti', emoji: '🍞', keys: ['ekmek', 'yumurta', 'sut'] },
+            { name: 'Yoğurtlu Meyve Kasesi', slot: 'kahvalti', emoji: '🥣', keys: ['yogurt', 'muz', 'elma'] },
+            { name: 'Kaşarlı Tost & Söğüş', slot: 'kahvalti', emoji: '🥪', keys: ['kasar', 'ekmek', 'domates'] },
+            { name: 'Klasik Serpme Kahvaltı', slot: 'kahvalti', emoji: '🫒', keys: ['peynir', 'zeytin', 'yumurta'] },
+            { name: 'Mercimek Çorbası', slot: 'ogle', emoji: '🥣', keys: ['mercimek', 'sogan', 'havuc'] },
+            { name: 'Ezogelin Çorbası', slot: 'ogle', emoji: '🍲', keys: ['mercimek', 'bulgur', 'pirinc'] },
+            { name: 'Sebzeli Bulgur Pilavı', slot: 'ogle', emoji: '🍚', keys: ['bulgur', 'domates', 'biber'] },
+            { name: 'Tavuklu Sezar Salata', slot: 'ogle', emoji: '🥗', keys: ['tavuk', 'marul'] },
+            { name: 'Yoğurtlu Ispanak Salatası', slot: 'ogle', emoji: '🥗', keys: ['ispanak', 'yogurt'] },
+            { name: 'Domates Çorbası & Kruton', slot: 'ogle', emoji: '🍅', keys: ['domates', 'ekmek'] },
+            { name: 'Mantarlı Makarna', slot: 'ogle', emoji: '🍝', keys: ['makarna', 'mantar'] },
+            { name: 'Nohutlu Sebze Salatası', slot: 'ogle', emoji: '🥙', keys: ['nohut', 'domates', 'salatalik'] },
+            { name: 'Fırında Sebzeli Tavuk', slot: 'aksam', emoji: '🍗', keys: ['tavuk', 'patates', 'biber'] },
+            { name: 'Kıymalı Ispanak Yemeği', slot: 'aksam', emoji: '🥬', keys: ['kiyma', 'ispanak', 'sogan'] },
+            { name: 'Zeytinyağlı Taze Fasulye', slot: 'aksam', emoji: '🫛', keys: ['fasulye', 'domates', 'sogan'] },
+            { name: 'Karnıyarık', slot: 'aksam', emoji: '🍆', keys: ['patlican', 'kiyma', 'domates'] },
+            { name: 'Sebzeli Köfte', slot: 'aksam', emoji: '🍖', keys: ['kiyma', 'patates', 'sogan'] },
+            { name: 'Fırında Somon & Sebze', slot: 'aksam', emoji: '🐟', keys: ['balik', 'somon', 'patates'] },
+            { name: 'Kuru Fasulye & Pirinç Pilavı', slot: 'aksam', emoji: '🍛', keys: ['fasulye', 'pirinc', 'sogan'] },
+            { name: 'Etli Nohut Yemeği', slot: 'aksam', emoji: '🥘', keys: ['nohut', 'kiyma', 'sogan'] },
+            { name: 'Kıymalı Karnabahar / Sebze Graten', slot: 'aksam', emoji: '🥦', keys: ['karnabahar', 'brokoli', 'kiyma', 'sut'] },
+            { name: 'Sebze Sote & Pirinç Pilavı', slot: 'aksam', emoji: '🥘', keys: ['kabak', 'havuc', 'biber', 'pirinc'] }
+        ];
+
+        function loadMenuPlan() {
+            const empty = { kahvalti: [null,null,null,null,null,null,null], ogle: [null,null,null,null,null,null,null], aksam: [null,null,null,null,null,null,null] };
+            try {
+                const raw = JSON.parse(localStorage.getItem('yesilkiler_menu_v4'));
+                if (raw && typeof raw === 'object') {
+                    MENU_SLOTS.forEach(([k]) => {
+                        if (Array.isArray(raw[k])) empty[k] = Array.from({ length: 7 }, (_, i) => (typeof raw[k][i] === 'string' ? raw[k][i] : null));
+                    });
+                }
+            } catch (e) {}
+            return empty;
+        }
+        let menuPlan = loadMenuPlan();
+
+        function saveMenuPlan() {
+            try { localStorage.setItem('yesilkiler_menu_v4', JSON.stringify(menuPlan)); } catch (e) {}
+        }
+
+        function menuDayDates() {
+            const names = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+            return Array.from({ length: 7 }, (_, i) => {
+                const d = new Date();
+                d.setDate(d.getDate() + i);
+                return { date: d, label: i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : names[d.getDay()], short: d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) };
+            });
+        }
+
+        // Bir yemeğin kilerdeki eşleşen malzemeleri ve eksikleri
+        function analyzeDish(dish) {
+            const matched = [];
+            const missing = [];
+            dish.keys.forEach(k => {
+                const found = pantryItems.filter(i => ykNormalize(i.name).includes(k));
+                if (found.length) found.forEach(f => { if (!matched.includes(f)) matched.push(f); });
+                else missing.push(k);
+            });
+            return { matched, missing };
+        }
+
+        const KEY_LABELS = { domates: 'Domates', biber: 'Biber', yumurta: 'Yumurta', ispanak: 'Ispanak', muz: 'Muz', sut: 'Süt', ekmek: 'Ekmek', yogurt: 'Yoğurt', elma: 'Elma', kasar: 'Kaşar Peyniri', peynir: 'Peynir', zeytin: 'Zeytin', mercimek: 'Mercimek', sogan: 'Kuru Soğan', havuc: 'Havuç', bulgur: 'Bulgur', pirinc: 'Pirinç', tavuk: 'Tavuk', marul: 'Marul', makarna: 'Makarna', mantar: 'Mantar', nohut: 'Nohut', salatalik: 'Salatalık', patates: 'Patates', kiyma: 'Kıyma', fasulye: 'Taze Fasulye', patlican: 'Patlıcan', balik: 'Balık', somon: 'Somon', karnabahar: 'Karnabahar', brokoli: 'Brokoli', kabak: 'Kabak' };
+
+        function scoreDish(dish, dayIndex, usedNames) {
+            const { matched, missing } = analyzeDish(dish);
+            let score = 0;
+            matched.forEach(item => {
+                const days = getDaysRemaining(item.expiryDate);
+                // Acil ürünler haftanın başına yakın günlerde daha değerli
+                if (days <= 1) score += Math.max(4, 12 - dayIndex);
+                else if (days <= 4) score += Math.max(2, 7 - dayIndex * 0.5);
+                else score += 1.5;
+            });
+            score -= missing.length * 1.2;
+            if (usedNames[dish.name]) score -= usedNames[dish.name] * 6;
+            if (matched.length === 0) score -= 3;
+            return score;
+        }
+
+        function generateWeeklyMenu() {
+            if (pantryItems.length === 0) {
+                showToast('Menü oluşturmak için önce kilerinize birkaç ürün ekleyin.', 'warning');
+                return;
+            }
+            const usedNames = {};
+            for (let day = 0; day < 7; day++) {
+                MENU_SLOTS.forEach(([slot]) => {
+                    const options = MENU_DISHES.filter(d => d.slot === slot)
+                        .map(d => ({ d, s: scoreDish(d, day, usedNames) + Math.random() * 0.8 }))
+                        .sort((a, b) => b.s - a.s);
+                    const pick = options[0].d;
+                    menuPlan[slot][day] = pick.name;
+                    usedNames[pick.name] = (usedNames[pick.name] || 0) + 1;
+                });
+            }
+            saveMenuPlan();
+            renderWeeklyMenu();
+            showToast('Kilerinizdeki ürünlere göre haftalık menü oluşturuldu! 📅', 'success');
+        }
+
+        function shuffleMenuSlot(slot, day) {
+            const options = MENU_DISHES.filter(d => d.slot === slot && d.name !== menuPlan[slot][day]);
+            if (!options.length) return;
+            const usedNames = {};
+            MENU_SLOTS.forEach(([k]) => menuPlan[k].forEach(n => { if (n) usedNames[n] = (usedNames[n] || 0) + 1; }));
+            options.sort((a, b) => scoreDish(b, day, usedNames) - scoreDish(a, day, usedNames));
+            const pick = options[Math.floor(Math.random() * Math.min(3, options.length))];
+            menuPlan[slot][day] = pick.name;
+            saveMenuPlan();
+            renderWeeklyMenu();
+        }
+
+        function menuMissingIngredients() {
+            const missing = new Map();
+            MENU_SLOTS.forEach(([slot]) => menuPlan[slot].forEach(name => {
+                const dish = MENU_DISHES.find(d => d.name === name);
+                if (!dish) return;
+                analyzeDish(dish).missing.forEach(k => missing.set(k, KEY_LABELS[k] || k));
+            }));
+            return [...missing.values()];
+        }
+
+        function renderWeeklyMenu() {
+            const grid = document.getElementById('menu-grid');
+            if (!grid) return;
+            const days = menuDayDates();
+            const label = document.getElementById('menu-week-label');
+            if (label) label.textContent = days[0].short + ' – ' + days[6].short + ' ' + days[6].date.getFullYear();
+
+            let html = '<div class="grid" style="grid-template-columns: 92px repeat(7, minmax(96px, 1fr));">';
+            html += '<div class="p-2 bg-sage-50 border-b border-sage-200"></div>';
+            days.forEach((d, i) => {
+                html += `<div class="p-2 text-center border-b border-l border-sage-200 ${i === 0 ? 'bg-emerald-50' : 'bg-sage-50'}">
+                    <span class="block text-xs font-extrabold ${i === 0 ? 'text-emerald-800' : 'text-slate-800'}">${d.label}</span>
+                    <span class="block text-[10px] text-slate-500 font-semibold">${d.short}</span></div>`;
+            });
+            let planned = 0;
+            const plannedItems = new Set();
+            MENU_SLOTS.forEach(([slot, slotLabel, slotEmoji]) => {
+                html += `<div class="p-2 flex flex-col items-center justify-center gap-1 bg-sage-50/60 border-b border-sage-100">
+                    <span class="text-lg">${slotEmoji}</span><span class="text-[11px] font-bold text-slate-700">${slotLabel}</span></div>`;
+                for (let day = 0; day < 7; day++) {
+                    const name = menuPlan[slot][day];
+                    const dish = MENU_DISHES.find(d => d.name === name);
+                    if (!dish) {
+                        html += `<button type="button" onclick="openMenuPickModal('${slot}', ${day})" class="m-1.5 min-h-[84px] rounded-2xl border-2 border-dashed border-sage-200 text-slate-400 hover:border-emerald-400 hover:text-emerald-700 hover:bg-emerald-50/40 transition-all flex flex-col items-center justify-center gap-1 text-[11px] font-semibold">
+                            <i class="fa-solid fa-plus"></i><span>Ekle</span></button>`;
+                        continue;
+                    }
+                    planned++;
+                    const { matched, missing } = analyzeDish(dish);
+                    matched.forEach(m => plannedItems.add(m.id));
+                    const urgent = matched.filter(m => getDaysRemaining(m.expiryDate) <= 4);
+                    html += `<div class="m-1.5 min-h-[84px] rounded-2xl border ${urgent.length ? 'border-amber-300 bg-amber-50/50' : 'border-sage-200 bg-white'} p-2 flex flex-col justify-between gap-1 relative group">
+                        <button type="button" onclick="openMenuPickModal('${slot}', ${day})" class="text-left" title="Öğünü değiştir">
+                            <span class="text-base leading-none">${dish.emoji}</span>
+                            <span class="block text-[11px] font-bold text-slate-800 leading-snug mt-1">${escapeHtml(dish.name)}</span>
+                        </button>
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[9px] font-bold ${urgent.length ? 'text-amber-800' : missing.length ? 'text-slate-500' : 'text-emerald-700'}">${urgent.length ? '♻️ ' + urgent.length + ' acil ürün' : missing.length ? missing.length + ' eksik' : '✓ kilerde var'}</span>
+                            <button type="button" onclick="shuffleMenuSlot('${slot}', ${day})" title="Başka öneri getir" class="w-5 h-5 rounded-md text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 flex items-center justify-center"><i class="fa-solid fa-arrows-rotate text-[10px]"></i></button>
+                        </div>
+                    </div>`;
+                }
+            });
+            html += '</div>';
+            grid.innerHTML = html;
+
+            const urgentItems = pantryItems.filter(i => getDaysRemaining(i.expiryDate) <= 4);
+            const rescued = urgentItems.filter(i => plannedItems.has(i.id)).length;
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('menu-stat-planned', planned + ' / 21');
+            setTxt('menu-stat-rescued', rescued);
+            setTxt('menu-stat-unplanned', urgentItems.length - rescued);
+            setTxt('menu-stat-missing', planned ? menuMissingIngredients().length : 0);
+        }
+
+        let menuPickTarget = null;
+        function openMenuPickModal(slot, day) {
+            menuPickTarget = { slot, day };
+            const days = menuDayDates();
+            const slotInfo = MENU_SLOTS.find(s => s[0] === slot);
+            document.getElementById('menu-pick-title').textContent = slotInfo[2] + ' ' + slotInfo[1] + ' Seçimi';
+            document.getElementById('menu-pick-sub').textContent = days[day].label + ' • ' + days[day].short;
+            const usedNames = {};
+            const options = MENU_DISHES.filter(d => d.slot === slot)
+                .map(d => ({ d, s: scoreDish(d, day, usedNames), a: analyzeDish(d) }))
+                .sort((x, y) => y.s - x.s);
+            document.getElementById('menu-pick-list').innerHTML = options.map(({ d, a }) => `
+                <button type="button" onclick="pickMenuDish('${escapeHtml(d.name).replace(/'/g, '&#39;')}')" class="w-full text-left p-3 rounded-2xl border ${menuPlan[slot][day] === d.name ? 'border-emerald-500 bg-emerald-50/60' : 'border-sage-200 bg-white hover:border-emerald-300'} transition-all flex items-start gap-3">
+                    <span class="text-xl">${d.emoji}</span>
+                    <span class="flex-1 min-w-0">
+                        <span class="block text-sm font-bold text-slate-900">${escapeHtml(d.name)}</span>
+                        <span class="block text-[11px] text-slate-500 mt-0.5">${a.matched.length ? 'Kilerde: ' + escapeHtml(a.matched.map(m => m.name).join(', ')) : 'Kilerinizde eşleşen malzeme yok'}</span>
+                        ${a.missing.length ? `<span class="block text-[11px] text-amber-700 mt-0.5">Eksik: ${escapeHtml(a.missing.map(k => KEY_LABELS[k] || k).join(', '))}</span>` : ''}
+                    </span>
+                    ${menuPlan[slot][day] === d.name ? '<i class="fa-solid fa-circle-check text-emerald-600 mt-1"></i>' : ''}
+                </button>`).join('');
+            document.getElementById('menu-pick-modal').classList.remove('hidden');
+        }
+
+        function pickMenuDish(name) {
+            if (!menuPickTarget) return;
+            menuPlan[menuPickTarget.slot][menuPickTarget.day] = name;
+            saveMenuPlan();
+            renderWeeklyMenu();
+            closeMenuPickModal();
+        }
+
+        function clearMenuSlot() {
+            if (!menuPickTarget) return;
+            menuPlan[menuPickTarget.slot][menuPickTarget.day] = null;
+            saveMenuPlan();
+            renderWeeklyMenu();
+            closeMenuPickModal();
+        }
+
+        function closeMenuPickModal() {
+            document.getElementById('menu-pick-modal').classList.add('hidden');
+            menuPickTarget = null;
+        }
+
+        function addMenuMissingToShopping() {
+            const plannedAny = MENU_SLOTS.some(([k]) => menuPlan[k].some(Boolean));
+            if (!plannedAny) {
+                showToast('Önce haftalık menünüzü oluşturun veya öğün seçin.', 'warning');
+                return;
+            }
+            const missing = menuMissingIngredients();
+            let added = 0;
+            missing.forEach(name => {
+                const exists = shoppingList.some(s => ykNormalize(s.name) === ykNormalize(name));
+                if (exists) return;
+                shoppingList.unshift({ id: ykUid('shop'), name, quantity: '1 adet / paket', checked: false, note: 'Haftalık menü planı için' });
+                added++;
+            });
+            saveAllState();
+            renderShoppingList();
+            showToast(added ? added + ' eksik malzeme alışveriş listesine eklendi!' : (missing.length ? 'Eksik malzemeler zaten alışveriş listenizde.' : 'Menünüzdeki tüm malzemeler kilerinizde mevcut 🎉'), added ? 'success' : 'info');
+        }
+
+        function printWeeklyMenu() {
+            document.body.classList.add('printing-menu');
+            const cleanup = () => { document.body.classList.remove('printing-menu'); window.removeEventListener('afterprint', cleanup); };
+            window.addEventListener('afterprint', cleanup);
+            window.print();
+            setTimeout(cleanup, 1500);
+        }
+
+        // ---------- 7.7 Saklama & Tazelik Rehberi ----------
+        const STORAGE_GUIDE = [
+            { name: 'Domates', cat: 'Sebze', emoji: '🍅', fridge: '5-7 gün', freezer: '2-3 ay (doğranmış/sos)', pantry: '3-5 gün (olgunlaşana dek)', best: 'Kiler', ethylene: 'Üretir', tip: 'Buzdolabı domatesin aromasını azaltır; sapı aşağı gelecek şekilde oda sıcaklığında saklayın, olgunlaşınca dolaba alın.', rescue: 'Yumuşayan domatesleri közleyip sos, çorba veya menemen yapın; fazla olanı porsiyonlayıp dondurun.' },
+            { name: 'Ispanak & Yapraklı Yeşillikler', cat: 'Sebze', emoji: '🥬', fridge: '3-5 gün', freezer: '8-10 ay (haşlanıp)', pantry: 'Önerilmez', best: 'Buzdolabı', ethylene: 'Duyarlı', tip: 'Yıkamadan, kâğıt havluya sararak delikli poşette sebzelikte saklayın. Elma ve muzdan uzak tutun.', rescue: 'Solmaya başlayan yaprakları börek, gözleme, çorba veya omlette değerlendirin.' },
+            { name: 'Marul', cat: 'Sebze', emoji: '🥗', fridge: '5-7 gün', freezer: 'Önerilmez', pantry: 'Önerilmez', best: 'Buzdolabı', ethylene: 'Duyarlı', tip: 'Kökünü kesip nemli bezle sarın; etilen yayan meyvelerden ayrı tutun.', rescue: 'Pörsüyen dış yaprakları çorbaya ekleyin, diri iç yaprakları salatada kullanın.' },
+            { name: 'Patates', cat: 'Sebze', emoji: '🥔', fridge: 'Önerilmez', freezer: 'Haşlanmış 2 ay', pantry: '3-5 hafta', best: 'Kiler', ethylene: 'Duyarlı', tip: 'Serin, karanlık ve kuru yerde; soğandan ayrı saklayın. Soğan patatesin filizlenmesini hızlandırır.', rescue: 'Filizlenen patatesleri soyup hemen pişirin; haşlayıp püre olarak dondurabilirsiniz.' },
+            { name: 'Kuru Soğan', cat: 'Sebze', emoji: '🧅', fridge: 'Doğranmış 7 gün', freezer: '3 ay (doğranmış)', pantry: '1-2 ay', best: 'Kiler', ethylene: 'Üretir', tip: 'Havadar, kuru yerde file veya sepette saklayın; patatesten uzak tutun.', rescue: 'Yumuşayan soğanları doğrayıp kavurun ve dondurun; yemeklere hazır taban olur.' },
+            { name: 'Havuç', cat: 'Sebze', emoji: '🥕', fridge: '2-3 hafta', freezer: '8 ay (haşlanıp)', pantry: 'Önerilmez', best: 'Buzdolabı', ethylene: 'Duyarlı', tip: 'Yeşil saplarını kesin (nemi çeker), poşette sebzelikte saklayın.', rescue: 'Yumuşayan havuçları rendeleyip köfte, kek veya çorbada kullanın.' },
+            { name: 'Biber', cat: 'Sebze', emoji: '🫑', fridge: '1 hafta', freezer: '6 ay (doğranmış)', pantry: '2-3 gün', best: 'Buzdolabı', ethylene: 'Duyarlı', tip: 'Kuru olarak sebzelikte saklayın; yıkamayı kullanmadan hemen önce yapın.', rescue: 'Burkulan biberleri közleyin, doğrayıp kavurun veya dondurun.' },
+            { name: 'Mantar', cat: 'Sebze', emoji: '🍄', fridge: '3-5 gün', freezer: 'Sotelenmiş 3 ay', pantry: 'Önerilmez', best: 'Buzdolabı', ethylene: 'Duyarlı', tip: 'Kâğıt kesede saklayın; plastik poşet nem yapar ve kararmayı hızlandırır.', rescue: 'Kararmaya başlayan mantarları soteleyip makarna, çorba veya böreğe ekleyin.' },
+            { name: 'Muz', cat: 'Meyve', emoji: '🍌', fridge: 'Kabuk kararır, içi 3-4 gün', freezer: '2-3 ay (soyulmuş)', pantry: '3-5 gün', best: 'Kiler', ethylene: 'Üretir', tip: 'Oda sıcaklığında asarak saklayın; diğer meyvelerden ayırırsanız daha yavaş olgunlaşır.', rescue: 'Benekli muzları smoothie, krep, kek veya dondurma (nice cream) yapın; soyup dondurun.' },
+            { name: 'Elma', cat: 'Meyve', emoji: '🍎', fridge: '3-4 hafta', freezer: '8 ay (dilimlenmiş)', pantry: '1 hafta', best: 'Buzdolabı', ethylene: 'Üretir', tip: 'Sebzelikte ayrı çekmecede tutun; yaydığı etilen diğer ürünleri olgunlaştırır.', rescue: 'Yumuşayan elmaları komposto, elma püresi veya kek yapımında değerlendirin.' },
+            { name: 'Çilek', cat: 'Meyve', emoji: '🍓', fridge: '2-3 gün', freezer: '6 ay', pantry: 'Önerilmez', best: 'Buzdolabı', ethylene: 'Duyarlı', tip: 'Yıkamadan saklayın, ezilmiş olanları hemen ayırın.', rescue: 'Yumuşayan çilekleri reçel, sos veya smoothie için dondurun.' },
+            { name: 'Limon', cat: 'Meyve', emoji: '🍋', fridge: '3-4 hafta', freezer: 'Suyu 3 ay', pantry: '1 hafta', best: 'Buzdolabı', ethylene: 'Duyarlı', tip: 'Poşette sebzelikte saklayın; kabuğunu rendeleyip dondurabilirsiniz.', rescue: 'Kurumaya başlayan limonların suyunu sıkıp buzluk kabında dondurun.' },
+            { name: 'Süt', cat: 'Süt Ürünü', emoji: '🥛', fridge: 'Açıldıktan sonra 2-3 gün', freezer: '1 ay (kıvamı değişebilir)', pantry: 'UHT: açılmadan aylarca', best: 'Buzdolabı', ethylene: '-', tip: 'Kapakta değil, dolabın iç raflarında saklayın; kapak sık açıldığı için sıcaklık dalgalanır.', rescue: 'Ekşimeden önceki sütü sütlaç, beşamel sos, kek veya pankek hamurunda kullanın.' },
+            { name: 'Yoğurt', cat: 'Süt Ürünü', emoji: '🥣', fridge: 'Açıldıktan sonra 5-7 gün', freezer: '1-2 ay (sos için)', pantry: 'Önerilmez', best: 'Buzdolabı', ethylene: '-', tip: 'Kapağını sıkı kapatın, temiz kaşık kullanın.', rescue: 'Ekşiyen yoğurdu cacık, ayran, kek veya çorba terbiyesinde değerlendirin; süzüp labne yapın.' },
+            { name: 'Beyaz Peynir', cat: 'Süt Ürünü', emoji: '🧀', fridge: 'Açıldıktan sonra 1-2 hafta', freezer: '2 ay (ufalanır)', pantry: 'Önerilmez', best: 'Buzdolabı', ethylene: '-', tip: 'Kendi salamura suyunda, kapalı kapta saklayın.', rescue: 'Kuruyan peyniri rendeleyip börek, poğaça veya salatada kullanın.' },
+            { name: 'Yumurta', cat: 'Süt Ürünü', emoji: '🥚', fridge: '3-4 hafta', freezer: 'Önerilmez (kabuklu)', pantry: '1 hafta', best: 'Buzdolabı', ethylene: 'Duyarlı', tip: 'Sivri ucu aşağı gelecek şekilde, orijinal kutusunda saklayın; yıkamayın.', rescue: 'Tarihi yaklaşan yumurtaları haşlayıp 1 hafta saklayabilir, kek ve böreklerde kullanabilirsiniz.' },
+            { name: 'Tavuk', cat: 'Et & Tavuk & Balık', emoji: '🍗', fridge: '1-2 gün', freezer: '9 ay', pantry: 'Önerilmez', best: 'Buzdolabı / Dondurucu', ethylene: '-', tip: 'En alt rafta, kapalı kapta saklayın; suyu diğer gıdalara damlamasın.', rescue: '2 gün içinde pişirmeyecekseniz aynı gün dondurun; pişmiş tavuğu porsiyonlayıp saklayın.' },
+            { name: 'Kıyma', cat: 'Et & Tavuk & Balık', emoji: '🥩', fridge: '1-2 gün', freezer: '3-4 ay', pantry: 'Önerilmez', best: 'Buzdolabı / Dondurucu', ethylene: '-', tip: 'Hemen kullanmayacaksanız porsiyonlayıp düz paketler halinde dondurun, hızlı çözülür.', rescue: 'Köfte yapıp dondurun veya soslu kıyma olarak pişirip saklayın.' },
+            { name: 'Balık', cat: 'Et & Tavuk & Balık', emoji: '🐟', fridge: '1 gün', freezer: '3-6 ay', pantry: 'Önerilmez', best: 'Buzdolabı / Dondurucu', ethylene: '-', tip: 'Buz üzerinde, en soğuk bölümde saklayın ve aynı gün tüketin.', rescue: 'Hemen tüketemeyecekseniz temizleyip dondurun.' },
+            { name: 'Ekmek', cat: 'Unlu Mamul', emoji: '🍞', fridge: 'Önerilmez (bayatlatır)', freezer: '3 ay (dilimlenmiş)', pantry: '2-4 gün', best: 'Kiler / Dondurucu', ethylene: '-', tip: 'Buzdolabı ekmeği hızla bayatlatır; bez torbada veya ekmek kutusunda saklayın.', rescue: 'Bayat ekmekten kruton, galeta unu, ekmek tatlısı veya köfte harcı için iç hazırlayın.' },
+            { name: 'Pirinç, Bulgur & Bakliyat', cat: 'Bakliyat & Tahıl', emoji: '🌾', fridge: 'Gerekmez', freezer: 'Gerekmez', pantry: '1-2 yıl', best: 'Kiler', ethylene: '-', tip: 'Hava almayan cam kavanozlarda, serin ve kuru yerde saklayın; içine defne yaprağı böceklenmeyi azaltır.', rescue: 'Artan pilavı ertesi gün sebzeli pilav veya mücver harcında değerlendirin.' },
+            { name: 'Makarna', cat: 'Bakliyat & Tahıl', emoji: '🍝', fridge: 'Pişmiş 3 gün', freezer: 'Pişmiş 2 ay', pantry: '1-2 yıl', best: 'Kiler', ethylene: '-', tip: 'Kuru makarnayı kapalı kapta saklayın.', rescue: 'Artan makarnayı fırın makarna veya salata olarak değerlendirin.' },
+            { name: 'Zeytinyağı', cat: 'Diğer', emoji: '🫒', fridge: 'Gerekmez (bulanıklaşır)', freezer: 'Önerilmez', pantry: '12-18 ay', best: 'Kiler', ethylene: '-', tip: 'Işık ve ısıdan uzak, koyu renk şişede ve ağzı kapalı saklayın.', rescue: 'Kızartmada kullanılan yağı süzüp ayrı bir kapta saklayın, tekrar tekrar kullanmayın.' }
+        ];
+
+        let guideCategory = 'Tümü';
+        function renderGuideFilters() {
+            const el = document.getElementById('guide-category-filters');
+            if (!el) return;
+            const cats = ['Tümü', ...new Set(STORAGE_GUIDE.map(g => g.cat))];
+            el.innerHTML = cats.map(c => `<button type="button" onclick="setGuideCategory('${c}')" class="storage-filter-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs transition-all ${c === guideCategory ? 'bg-emerald-600 text-white font-bold' : 'bg-sage-100 text-slate-600 font-semibold hover:bg-sage-200'}">${c}</button>`).join('');
+        }
+
+        function setGuideCategory(cat) {
+            guideCategory = cat;
+            renderGuideFilters();
+            renderGuide();
+        }
+
+        function renderGuide() {
+            const grid = document.getElementById('guide-grid');
+            if (!grid) return;
+            const q = ykNormalize(document.getElementById('guide-search')?.value || '');
+            const list = STORAGE_GUIDE.filter(g => (guideCategory === 'Tümü' || g.cat === guideCategory) && (!q || ykNormalize(g.name + ' ' + g.cat).includes(q)));
+            if (!list.length) {
+                grid.innerHTML = '<div class="col-span-full bg-white rounded-3xl border border-sage-200 p-10 text-center text-sm text-slate-500">Aramanıza uygun gıda bulunamadı.</div>';
+                return;
+            }
+            const bestIcon = b => b.includes('Dondurucu') ? '🧊' : b.includes('Buzdolabı') ? '❄️' : '🧺';
+            grid.innerHTML = list.map(g => {
+                const inPantry = pantryItems.find(i => ykNormalize(i.name).includes(ykNormalize(g.name.split(' ')[0])));
+                const ethBadge = g.ethylene === 'Üretir' ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Etilen üretir</span>'
+                    : g.ethylene === 'Duyarlı' ? '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">Etilene duyarlı</span>' : '';
+                return `<article class="bg-white rounded-3xl border border-sage-200 p-5 shadow-2xs hover:shadow-md transition-all flex flex-col gap-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-10 h-10 rounded-2xl bg-sage-50 border border-sage-200 flex items-center justify-center text-xl shrink-0">${g.emoji}</span>
+                            <div class="min-w-0">
+                                <h3 class="font-bold text-slate-900 text-sm leading-snug">${escapeHtml(g.name)}</h3>
+                                <span class="text-[11px] text-slate-500">${escapeHtml(g.cat)}</span>
+                            </div>
+                        </div>
+                        ${ethBadge}
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 text-center">
+                        <div class="rounded-xl bg-sky-50 border border-sky-200 p-2"><span class="block text-[10px] font-bold text-sky-700">❄️ Dolap</span><span class="block text-[11px] font-semibold text-slate-700 mt-0.5">${escapeHtml(g.fridge)}</span></div>
+                        <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-2"><span class="block text-[10px] font-bold text-indigo-700">🧊 Dondurucu</span><span class="block text-[11px] font-semibold text-slate-700 mt-0.5">${escapeHtml(g.freezer)}</span></div>
+                        <div class="rounded-xl bg-amber-50 border border-amber-200 p-2"><span class="block text-[10px] font-bold text-amber-800">🧺 Kiler</span><span class="block text-[11px] font-semibold text-slate-700 mt-0.5">${escapeHtml(g.pantry)}</span></div>
+                    </div>
+                    <p class="text-[11px] font-bold text-emerald-800">${bestIcon(g.best)} En iyi yer: ${escapeHtml(g.best)}</p>
+                    <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(g.tip)}</p>
+                    <p class="text-xs text-slate-600 leading-relaxed bg-emerald-50 border border-emerald-200 rounded-xl p-2.5"><strong class="text-emerald-800">♻️ Kurtarma fikri:</strong> ${escapeHtml(g.rescue)}</p>
+                    ${inPantry ? `<p class="text-[11px] font-semibold text-amber-800"><i class="fa-solid fa-box-open mr-1"></i>Kilerinizde var: ${escapeHtml(inPantry.name)} (${getDaysRemaining(inPantry.expiryDate)} gün)</p>` : ''}
+                </article>`;
+            }).join('');
+        }
+
+        // ---------- 7.8 Veri Yedekleme & Dışa Aktarma ----------
+        function openDataModal() { document.getElementById('data-modal').classList.remove('hidden'); }
+        function closeDataModal() { document.getElementById('data-modal').classList.add('hidden'); }
+
+        function exportBackupJson() {
+            const data = {
+                app: 'YeşilKiler AI',
+                version: 4,
+                exportedAt: new Date().toISOString(),
+                pantry: pantryItems,
+                shopping: shoppingList,
+                impact: impactStats,
+                menu: menuPlan
+            };
+            if (downloadTextFile('yesilkiler-yedek-' + getDateOffset(0) + '.json', JSON.stringify(data, null, 2), 'application/json')) {
+                showToast('JSON yedeği indirildi.', 'success');
+            }
+        }
+
+        function importBackupJson(event) {
+            const file = event.target.files && event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const data = JSON.parse(String(reader.result));
+                    if (!data || typeof data !== 'object' || !Array.isArray(data.pantry)) throw new Error('Geçersiz yedek');
+                    if (!confirm('Yedekteki veriler mevcut verilerin üzerine yazılacak. Devam edilsin mi?')) return;
+                    pantryItems = data.pantry.filter(isValidPantryItem).map(i => {
+                        const c = { ...i };
+                        c.id = String(c.id);
+                        if (typeof c.category !== 'string') c.category = 'Diğer';
+                        if (typeof c.quantity !== 'string') c.quantity = String(c.quantity ?? '1 adet');
+                        if (typeof c.storage !== 'string') c.storage = 'Buzdolabı';
+                        if (typeof c.expiryDate !== 'string') c.expiryDate = getDateOffset(3);
+                        return c;
+                    });
+                    if (Array.isArray(data.shopping)) shoppingList = data.shopping.filter(i => i && typeof i === 'object' && typeof i.name === 'string');
+                    if (data.impact && typeof data.impact.savedFoodKg === 'number') impactStats = normalizeImpact({ ...data.impact, weeklyKg: Array.isArray(data.impact.weeklyKg) ? data.impact.weeklyKg : createDefaultImpact().weeklyKg });
+                    if (data.menu && typeof data.menu === 'object') {
+                        MENU_SLOTS.forEach(([k]) => {
+                            if (Array.isArray(data.menu[k])) menuPlan[k] = Array.from({ length: 7 }, (_, i) => (typeof data.menu[k][i] === 'string' ? data.menu[k][i] : null));
+                        });
+                        saveMenuPlan();
+                    }
+                    saveAllState();
+                    refreshAllViews();
+                    closeDataModal();
+                    showToast('Yedek başarıyla geri yüklendi (' + pantryItems.length + ' ürün).', 'success');
+                } catch (e) {
+                    showToast('Yedek dosyası okunamadı. Lütfen geçerli bir YeşilKiler JSON yedeği seçin.', 'error');
+                }
+            };
+            reader.onerror = () => showToast('Dosya okunamadı.', 'error');
+            reader.readAsText(file, 'utf-8');
+        }
+
+        function csvCell(v) {
+            let s = String(v ?? '');
+            if (/^[=+\-@]/.test(s)) s = "'" + s;
+            return '"' + s.replace(/"/g, '""') + '"';
+        }
+
+        function exportPantryCsv() {
+            const rows = [['Ürün', 'Kategori', 'Miktar', 'Saklama Alanı', 'Son Tüketim Tarihi', 'Kalan Gün', 'Tazelik Skoru', 'Not']];
+            [...pantryItems].sort((a, b) => getDaysRemaining(a.expiryDate) - getDaysRemaining(b.expiryDate)).forEach(i => {
+                rows.push([i.name, i.category, i.quantity, i.storage, i.expiryDate, getDaysRemaining(i.expiryDate), i.freshnessScore ?? '', i.freshnessNote || '']);
+            });
+            const csv = '\uFEFF' + rows.map(r => r.map(csvCell).join(';')).join('\r\n');
+            if (downloadTextFile('yesilkiler-kiler-' + getDateOffset(0) + '.csv', csv, 'text/csv;charset=utf-8')) {
+                showToast('Kiler listesi CSV olarak indirildi.', 'success');
+            }
+        }
+
+        function icsEscape(s) {
+            return String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+        }
+
+        function exportExpiryCalendar() {
+            if (!pantryItems.length) {
+                showToast('Takvime eklenecek ürün yok.', 'warning');
+                return;
+            }
+            const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+            const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//YesilKiler AI//TR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:YeşilKiler Son Tüketim Hatırlatıcıları'];
+            pantryItems.forEach(i => {
+                const d = parseLocalDate(i.expiryDate);
+                if (!d) return;
+                const ymd = formatLocalDate(d).replace(/-/g, '');
+                const next = new Date(d); next.setDate(next.getDate() + 1);
+                const ymdNext = formatLocalDate(next).replace(/-/g, '');
+                lines.push('BEGIN:VEVENT');
+                lines.push('UID:' + icsEscape(i.id) + '@yesilkiler');
+                lines.push('DTSTAMP:' + stamp);
+                lines.push('DTSTART;VALUE=DATE:' + ymd);
+                lines.push('DTEND;VALUE=DATE:' + ymdNext);
+                lines.push('SUMMARY:' + icsEscape('🥬 Son tüketim: ' + i.name));
+                lines.push('DESCRIPTION:' + icsEscape(i.quantity + ' • ' + i.storage + ' • YeşilKiler AI hatırlatıcısı'));
+                lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEscape(i.name + ' son tüketim tarihi'), 'TRIGGER:-P1D', 'END:VALARM');
+                lines.push('END:VEVENT');
+            });
+            lines.push('END:VCALENDAR');
+            if (downloadTextFile('yesilkiler-takvim-' + getDateOffset(0) + '.ics', lines.join('\r\n'), 'text/calendar;charset=utf-8')) {
+                showToast('Takvim dosyası indirildi. Açarak takviminize ekleyebilirsiniz.', 'success');
+            }
+        }
+
+        // ---------- 7.9 Klavye Kısayolları & Esc ile modal kapatma ----------
+        const MODAL_CLOSERS = {
+            'shopping-modal': () => closeShoppingModal(),
+            'manual-modal': () => closeManualAddModal(),
+            'recipe-modal': () => closeRecipeModal(),
+            'report-card-modal': () => closeReportCardModal(),
+            'edit-modal': () => closeEditItemModal(),
+            'data-modal': () => closeDataModal(),
+            'menu-pick-modal': () => closeMenuPickModal()
+        };
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                Object.keys(MODAL_CLOSERS).forEach(id => {
+                    const m = document.getElementById(id);
+                    if (m && !m.classList.contains('hidden')) MODAL_CLOSERS[id]();
+                });
+                return;
+            }
+            const t = e.target;
+            if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const tabs = ['scan', 'pantry', 'recipes', 'menu', 'guide', 'impact'];
+            if (/^[1-6]$/.test(e.key)) { switchTab(tabs[+e.key - 1]); return; }
+            if (e.key === '/') {
+                e.preventDefault();
+                switchTab('pantry');
+                const s = document.getElementById('pantry-search');
+                if (s) s.focus();
+                return;
+            }
+            const k = e.key.toLocaleLowerCase('tr-TR');
+            if (k === 'n') openManualAddModal();
+            else if (k === 'a') openShoppingModal();
+            else if (k === 'd') toggleDarkMode();
+        });
+
+        // Modal arka planına tıklayınca kapat
+        document.addEventListener('click', (e) => {
+            const id = e.target && e.target.id;
+            if (id && MODAL_CLOSERS[id]) MODAL_CLOSERS[id]();
+        });
+
+        // ---------- Başlangıç ----------
+        window.addEventListener('DOMContentLoaded', () => {
+            updateThemeButtons();
+            renderQuickPacks();
+            renderShoppingSuggestions();
+            renderWeeklyMenu();
+            renderGuideFilters();
+            renderGuide();
+            const sortSel = document.getElementById('pantry-sort');
+            if (sortSel) sortSel.value = pantrySortMode;
+        });
+
+        // ---------- Masaüstü "Daha Fazla" menüsü ----------
+        function toggleMoreMenu(event) {
+            if (event) event.stopPropagation();
+            const m = document.getElementById('more-menu');
+            const open = m.classList.contains('hidden');
+            m.classList.toggle('hidden', !open);
+            document.getElementById('nav-desktop-more').setAttribute('aria-expanded', String(open));
+        }
+        function closeMoreMenu() {
+            const m = document.getElementById('more-menu');
+            if (m) m.classList.add('hidden');
+            const b = document.getElementById('nav-desktop-more');
+            if (b) b.setAttribute('aria-expanded', 'false');
+        }
+        document.addEventListener('click', (e) => {
+            const wrap = document.getElementById('more-menu-wrap');
+            if (wrap && !wrap.contains(e.target)) closeMoreMenu();
+        });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMoreMenu(); });
+    </script>
+</body>
+</html>
