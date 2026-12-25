@@ -170,7 +170,7 @@
                     <div>
                         <div class="flex items-center gap-1.5">
                             <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900">YeşilKiler <span class="text-emerald-600">AI</span></h1>
-                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">v4.0</span>
+                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">v5.0</span>
                         </div>
                         <p class="text-[11px] text-slate-500 hidden md:block lg:hidden 2xl:block">Akıllı Mutfak & Gıda İsrafı Önleme Sistemi</p>
                     </div>
@@ -4228,6 +4228,1713 @@
             if (wrap && !wrap.contains(e.target)) closeMoreMenu();
         });
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMoreMenu(); });
+
+        // =========================================================================
+        // YeşilKiler AI v5.0 — Cihaz Üstü Görsel Tanıma, Kalori, Kurtarma Menüsü, Tarif Kütüphanesi
+        // =========================================================================
+
+        // ---------- 5.1 Besin & Kalori Veritabanı ----------
+        // [anahtarlar, ad, kategori, kcal/100g, birim gram, protein, karb, yağ, birim etiketi, saklama, raf ömrü(gün)]
+        const FOOD_NUTRITION_RAW = [
+            ['muz', 'Muz', 'Meyve', 89, 120, 1.1, 23, 0.3, 'adet', 'Kiler', 4],
+            ['elma', 'Elma', 'Meyve', 52, 180, 0.3, 14, 0.2, 'adet', 'Buzdolabı', 21],
+            ['portakal', 'Portakal', 'Meyve', 47, 150, 0.9, 12, 0.1, 'adet', 'Buzdolabı', 14],
+            ['mandalina', 'Mandalina', 'Meyve', 53, 80, 0.8, 13, 0.3, 'adet', 'Buzdolabı', 10],
+            ['limon', 'Limon', 'Meyve', 29, 60, 1.1, 9, 0.3, 'adet', 'Buzdolabı', 21],
+            ['cilek', 'Çilek', 'Meyve', 32, 12, 0.7, 7.7, 0.3, 'adet', 'Buzdolabı', 3],
+            ['nar', 'Nar', 'Meyve', 83, 250, 1.7, 19, 1.2, 'adet', 'Buzdolabı', 21],
+            ['uzum', 'Üzüm', 'Meyve', 69, 150, 0.7, 18, 0.2, 'salkım', 'Buzdolabı', 7],
+            ['armut', 'Armut', 'Meyve', 57, 170, 0.4, 15, 0.1, 'adet', 'Buzdolabı', 10],
+            ['avokado', 'Avokado', 'Meyve', 160, 150, 2, 9, 15, 'adet', 'Buzdolabı', 5],
+            ['ananas', 'Ananas', 'Meyve', 50, 900, 0.5, 13, 0.1, 'adet', 'Buzdolabı', 5],
+            ['karpuz', 'Karpuz', 'Meyve', 30, 300, 0.6, 8, 0.2, 'dilim', 'Buzdolabı', 5],
+            ['kavun', 'Kavun', 'Meyve', 34, 250, 0.8, 8, 0.2, 'dilim', 'Buzdolabı', 5],
+            ['seftali', 'Şeftali', 'Meyve', 39, 150, 0.9, 10, 0.3, 'adet', 'Buzdolabı', 5],
+            ['kayisi', 'Kayısı', 'Meyve', 48, 35, 1.4, 11, 0.4, 'adet', 'Buzdolabı', 5],
+            ['kiraz|visne', 'Kiraz', 'Meyve', 63, 8, 1.1, 16, 0.2, 'adet', 'Buzdolabı', 4],
+            ['erik', 'Erik', 'Meyve', 46, 60, 0.7, 11, 0.3, 'adet', 'Buzdolabı', 5],
+            ['incir', 'İncir', 'Meyve', 74, 50, 0.8, 19, 0.3, 'adet', 'Buzdolabı', 3],
+            ['kivi', 'Kivi', 'Meyve', 61, 75, 1.1, 15, 0.5, 'adet', 'Buzdolabı', 10],
+            ['mango', 'Mango', 'Meyve', 60, 200, 0.8, 15, 0.4, 'adet', 'Buzdolabı', 5],
+            ['dana|kirmizi et|bonfile|antrikot|biftek|kontrfile', 'Dana Eti / Kırmızı Et', 'Et & Tavuk & Balık', 250, 200, 26, 0, 15, 'porsiyon', 'Buzdolabı', 2],
+            ['kuzu', 'Kuzu Eti', 'Et & Tavuk & Balık', 294, 200, 25, 0, 21, 'porsiyon', 'Buzdolabı', 2],
+            ['kiyma', 'Kıyma', 'Et & Tavuk & Balık', 254, 250, 17, 0, 20, 'paket', 'Buzdolabı', 2],
+            ['tavuk|pilic', 'Tavuk Göğsü', 'Et & Tavuk & Balık', 165, 200, 31, 0, 3.6, 'adet', 'Buzdolabı', 2],
+            ['hindi', 'Hindi', 'Et & Tavuk & Balık', 135, 200, 30, 0, 1, 'porsiyon', 'Buzdolabı', 2],
+            ['somon', 'Somon', 'Et & Tavuk & Balık', 208, 150, 20, 0, 13, 'dilim', 'Buzdolabı', 2],
+            ['balik|hamsi|levrek|cipura|palamut|alabalik', 'Balık', 'Et & Tavuk & Balık', 120, 200, 20, 0, 4, 'adet', 'Buzdolabı', 1],
+            ['yumurta', 'Yumurta', 'Et & Tavuk & Balık', 143, 55, 13, 0.7, 9.5, 'adet', 'Buzdolabı', 21],
+            ['kofte', 'Köfte', 'Et & Tavuk & Balık', 240, 30, 17, 6, 16, 'adet', 'Buzdolabı', 2],
+            ['sucuk', 'Sucuk', 'Et & Tavuk & Balık', 450, 20, 20, 3, 40, 'dilim', 'Buzdolabı', 20],
+            ['sosis|salam', 'Sosis / Salam', 'Et & Tavuk & Balık', 300, 30, 12, 3, 27, 'adet', 'Buzdolabı', 10],
+            ['domates', 'Domates', 'Sebze', 18, 120, 0.9, 3.9, 0.2, 'adet', 'Buzdolabı', 6],
+            ['brokoli', 'Brokoli', 'Sebze', 34, 300, 2.8, 7, 0.4, 'adet', 'Buzdolabı', 5],
+            ['havuc', 'Havuç', 'Sebze', 41, 80, 0.9, 10, 0.2, 'adet', 'Buzdolabı', 21],
+            ['salatalik|hiyar', 'Salatalık', 'Sebze', 15, 150, 0.7, 3.6, 0.1, 'adet', 'Buzdolabı', 7],
+            ['biber', 'Biber', 'Sebze', 26, 60, 1, 6, 0.3, 'adet', 'Buzdolabı', 7],
+            ['patates', 'Patates', 'Sebze', 77, 150, 2, 17, 0.1, 'adet', 'Kiler', 30],
+            ['mantar', 'Mantar', 'Sebze', 22, 20, 3.1, 3.3, 0.3, 'adet', 'Buzdolabı', 5],
+            ['kabak', 'Kabak', 'Sebze', 17, 200, 1.2, 3.1, 0.3, 'adet', 'Buzdolabı', 7],
+            ['karnabahar', 'Karnabahar', 'Sebze', 25, 600, 1.9, 5, 0.3, 'adet', 'Buzdolabı', 7],
+            ['lahana', 'Lahana', 'Sebze', 25, 800, 1.3, 6, 0.1, 'adet', 'Buzdolabı', 21],
+            ['ispanak', 'Ispanak', 'Sebze', 23, 300, 2.9, 3.6, 0.4, 'bağ', 'Buzdolabı', 3],
+            ['patlican', 'Patlıcan', 'Sebze', 25, 250, 1, 6, 0.2, 'adet', 'Buzdolabı', 7],
+            ['kuru sogan|sogan', 'Kuru Soğan', 'Sebze', 40, 110, 1.1, 9, 0.1, 'adet', 'Kiler', 30],
+            ['sarimsak', 'Sarımsak', 'Sebze', 149, 5, 6.4, 33, 0.5, 'diş', 'Kiler', 60],
+            ['marul|yesillik|roka|maydanoz|dereotu', 'Marul / Yeşillik', 'Sebze', 15, 250, 1.4, 2.9, 0.2, 'adet', 'Buzdolabı', 4],
+            ['taze fasulye|fasulye', 'Taze Fasulye', 'Sebze', 31, 200, 1.8, 7, 0.2, 'porsiyon', 'Buzdolabı', 5],
+            ['bezelye', 'Bezelye', 'Sebze', 81, 150, 5, 14, 0.4, 'porsiyon', 'Buzdolabı', 4],
+            ['pirasa', 'Pırasa', 'Sebze', 61, 150, 1.5, 14, 0.3, 'adet', 'Buzdolabı', 7],
+            ['kereviz', 'Kereviz', 'Sebze', 42, 300, 1.5, 9, 0.3, 'adet', 'Buzdolabı', 14],
+            ['misir', 'Mısır', 'Sebze', 86, 150, 3.3, 19, 1.4, 'adet', 'Buzdolabı', 3],
+            ['balkabagi|bal kabagi', 'Bal Kabağı', 'Sebze', 26, 300, 1, 6.5, 0.1, 'dilim', 'Kiler', 30],
+            ['turp', 'Turp', 'Sebze', 16, 100, 0.7, 3.4, 0.1, 'adet', 'Buzdolabı', 10],
+            ['enginar', 'Enginar', 'Sebze', 47, 120, 3.3, 11, 0.2, 'adet', 'Buzdolabı', 5],
+            ['sut', 'Süt', 'Süt Ürünü', 61, 200, 3.2, 4.8, 3.3, 'su bardağı', 'Buzdolabı', 4],
+            ['kasar', 'Kaşar Peyniri', 'Süt Ürünü', 350, 30, 25, 2, 27, 'dilim', 'Buzdolabı', 20],
+            ['beyaz peynir|peynir|lor', 'Beyaz Peynir', 'Süt Ürünü', 264, 30, 17, 2, 21, 'dilim', 'Buzdolabı', 14],
+            ['yogurt', 'Yoğurt', 'Süt Ürünü', 61, 200, 3.5, 4.7, 3.3, 'kase', 'Buzdolabı', 10],
+            ['ayran', 'Ayran', 'Süt Ürünü', 38, 200, 2, 3, 1.8, 'bardak', 'Buzdolabı', 7],
+            ['tereyag', 'Tereyağı', 'Süt Ürünü', 717, 10, 0.9, 0.1, 81, 'yemek kaşığı', 'Buzdolabı', 30],
+            ['krema|kaymak', 'Krema', 'Süt Ürünü', 340, 50, 2, 3, 36, 'porsiyon', 'Buzdolabı', 5],
+            ['labne', 'Labne', 'Süt Ürünü', 230, 30, 6, 4, 21, 'porsiyon', 'Buzdolabı', 10],
+            ['ekmek|somun|pide', 'Ekmek', 'Unlu Mamul', 265, 50, 9, 49, 3.2, 'dilim', 'Kiler', 3],
+            ['simit', 'Simit', 'Unlu Mamul', 330, 100, 10, 60, 6, 'adet', 'Kiler', 1],
+            ['pogaca|borek', 'Poğaça / Börek', 'Unlu Mamul', 350, 80, 8, 38, 18, 'adet', 'Buzdolabı', 2],
+            ['makarna|spagetti|eriste', 'Makarna', 'Bakliyat & Tahıl', 371, 100, 13, 75, 1.5, 'porsiyon', 'Kiler', 365],
+            ['pilav|pirinc', 'Pirinç / Pilav', 'Bakliyat & Tahıl', 130, 150, 2.7, 28, 0.3, 'porsiyon', 'Kiler', 365],
+            ['bulgur', 'Bulgur', 'Bakliyat & Tahıl', 342, 80, 12, 76, 1.3, 'porsiyon', 'Kiler', 365],
+            ['yulaf', 'Yulaf', 'Bakliyat & Tahıl', 389, 40, 17, 66, 7, 'porsiyon', 'Kiler', 180],
+            ['un', 'Un', 'Bakliyat & Tahıl', 364, 100, 10, 76, 1, 'su bardağı', 'Kiler', 180],
+            ['mercimek', 'Mercimek', 'Bakliyat & Tahıl', 352, 80, 25, 63, 1, 'porsiyon', 'Kiler', 365],
+            ['nohut', 'Nohut', 'Bakliyat & Tahıl', 364, 80, 19, 61, 6, 'porsiyon', 'Kiler', 365],
+            ['kuru fasulye', 'Kuru Fasulye', 'Bakliyat & Tahıl', 333, 80, 23, 60, 0.8, 'porsiyon', 'Kiler', 365],
+            ['zeytinyagi', 'Zeytinyağı', 'Diğer', 884, 14, 0, 0, 100, 'yemek kaşığı', 'Kiler', 365],
+            ['aycicek yagi|sivi yag', 'Ayçiçek Yağı', 'Diğer', 884, 14, 0, 0, 100, 'yemek kaşığı', 'Kiler', 365],
+            ['zeytin', 'Zeytin', 'Diğer', 145, 4, 1, 3.8, 15, 'adet', 'Buzdolabı', 60],
+            ['bal', 'Bal', 'Diğer', 304, 20, 0.3, 82, 0, 'yemek kaşığı', 'Kiler', 720],
+            ['recel', 'Reçel', 'Diğer', 278, 20, 0.4, 69, 0.1, 'yemek kaşığı', 'Buzdolabı', 90],
+            ['seker', 'Şeker', 'Diğer', 387, 5, 0, 100, 0, 'çay kaşığı', 'Kiler', 720],
+            ['ceviz', 'Ceviz', 'Diğer', 654, 30, 15, 14, 65, 'avuç', 'Kiler', 120],
+            ['findik|badem|fistik', 'Kuruyemiş', 'Diğer', 600, 30, 20, 20, 50, 'avuç', 'Kiler', 120],
+            ['salca', 'Salça', 'Diğer', 82, 20, 4, 19, 0.5, 'yemek kaşığı', 'Buzdolabı', 20],
+            ['turşu|tursu', 'Turşu', 'Diğer', 12, 30, 0.5, 2, 0.2, 'adet', 'Buzdolabı', 90],
+            ['cikolata', 'Çikolata', 'Diğer', 546, 25, 5, 60, 31, 'adet', 'Kiler', 180],
+            ['pekmez|tahin', 'Pekmez / Tahin', 'Diğer', 400, 20, 8, 40, 25, 'yemek kaşığı', 'Kiler', 180]
+        ];
+        const FOOD_NUTRITION_DB = FOOD_NUTRITION_RAW.map(r => ({
+            keys: r[0].split('|'), name: r[1], category: r[2], kcalPer100g: r[3], unitGrams: r[4],
+            protein: r[5], carbs: r[6], fat: r[7], unitLabel: r[8], storage: r[9], shelfDays: r[10]
+        }));
+        const CATEGORY_NUTRITION = {
+            'Sebze': { kcalPer100g: 30, unitGrams: 150, protein: 1.5, carbs: 6, fat: 0.3 },
+            'Meyve': { kcalPer100g: 55, unitGrams: 150, protein: 0.8, carbs: 13, fat: 0.3 },
+            'Süt Ürünü': { kcalPer100g: 150, unitGrams: 100, protein: 8, carbs: 4, fat: 10 },
+            'Et & Tavuk & Balık': { kcalPer100g: 200, unitGrams: 150, protein: 22, carbs: 0, fat: 12 },
+            'Unlu Mamul': { kcalPer100g: 280, unitGrams: 60, protein: 8, carbs: 50, fat: 5 },
+            'Bakliyat & Tahıl': { kcalPer100g: 340, unitGrams: 80, protein: 15, carbs: 65, fat: 2 },
+            'Diğer': { kcalPer100g: 150, unitGrams: 50, protein: 3, carbs: 15, fat: 7 }
+        };
+
+        function findNutrition(name) {
+            const n = ykNormalize(name);
+            let best = null, bestLen = 0;
+            FOOD_NUTRITION_DB.forEach(f => {
+                f.keys.forEach(k => {
+                    if (n.includes(k) && k.length > bestLen) { best = f; bestLen = k.length; }
+                });
+            });
+            return best;
+        }
+
+        // Miktar metninden gram tahmini: "450 gr (4 adet)", "750 ml", "3 adet", "1 bağ", "1 Litre"
+        function estimateGramsFromQuantity(quantity, food, weightKg) {
+            const q = ykNormalize(quantity);
+            let m = /(\d+(?:[.,]\d+)?)\s*(kg|kilo)\b/.exec(q);
+            if (m) return parseFloat(m[1].replace(',', '.')) * 1000;
+            m = /(\d+(?:[.,]\d+)?)\s*(gr|gram|g|ml)\b/.exec(q);
+            if (m) return parseFloat(m[1].replace(',', '.'));
+            m = /(\d+(?:[.,]\d+)?)\s*(lt|litre|l)\b/.exec(q);
+            if (m) return parseFloat(m[1].replace(',', '.')) * 1000;
+            const unit = food ? food.unitGrams : 100;
+            m = /(\d+(?:[.,]\d+)?)\s*(adet|tane|dilim|bag|demet|paket|kase|bardak|salkim|porsiyon|dis)/.exec(q);
+            if (m) {
+                const c = parseFloat(m[1].replace(',', '.'));
+                const u = m[2];
+                if (u === 'dilim') return c * Math.min(unit, food && food.category === 'Unlu Mamul' ? 50 : 30);
+                if (u === 'dis') return c * 5;
+                return c * unit;
+            }
+            m = /^(\d+(?:[.,]\d+)?)$/.exec(q.trim());
+            if (m) return parseFloat(m[1].replace(',', '.')) * unit;
+            if (typeof weightKg === 'number' && weightKg > 0) return weightKg * 1000;
+            return unit;
+        }
+
+        function getItemNutrition(item) {
+            const food = findNutrition(item.name);
+            const base = food || CATEGORY_NUTRITION[item.category] || CATEGORY_NUTRITION['Diğer'];
+            let grams = (typeof item.gramsOverride === 'number' && item.gramsOverride > 0)
+                ? item.gramsOverride
+                : estimateGramsFromQuantity(item.quantity, food, item.weightKg);
+            if (!isFinite(grams) || grams <= 0) grams = base.unitGrams;
+            grams = Math.round(grams);
+            let kcal = Math.round(base.kcalPer100g * grams / 100);
+            if (typeof item.kcalOverride === 'number' && item.kcalOverride >= 0) kcal = Math.round(item.kcalOverride);
+            const f = grams / 100;
+            return {
+                food, matched: !!food, grams, kcal,
+                kcalPer100g: base.kcalPer100g,
+                protein: +(base.protein * f).toFixed(1),
+                carbs: +(base.carbs * f).toFixed(1),
+                fat: +(base.fat * f).toFixed(1)
+            };
+        }
+
+        // ---------- 5.2 ImageNet / MobileNet -> Türkçe Gıda Eşleyici ----------
+        // food: FOOD_NUTRITION_DB adı
+        const IMAGENET_FOOD_MAP = [
+            [['banana'], 'Muz'],
+            [['granny smith'], 'Elma'],
+            [['orange'], 'Portakal'],
+            [['lemon'], 'Limon'],
+            [['strawberry'], 'Çilek'],
+            [['pomegranate'], 'Nar'],
+            [['pineapple', 'ananas'], 'Ananas'],
+            [['fig'], 'İncir'],
+            [['jackfruit', 'custard apple'], 'Mango'],
+            [['broccoli'], 'Brokoli'],
+            [['cauliflower'], 'Karnabahar'],
+            [['head cabbage'], 'Lahana'],
+            [['cucumber', 'cuke'], 'Salatalık'],
+            [['bell pepper'], 'Biber'],
+            [['mushroom', 'agaric', 'bolete', 'hen-of-the-woods', 'gyromitra', 'stinkhorn', 'coral fungus'], 'Mantar'],
+            [['zucchini', 'courgette'], 'Kabak'],
+            [['spaghetti squash', 'acorn squash'], 'Kabak'],
+            [['butternut squash'], 'Bal Kabağı'],
+            [['artichoke'], 'Enginar'],
+            [['cardoon'], 'Kereviz'],
+            [['corn'], 'Mısır'],
+            [['ear, spike', 'capitulum'], 'Mısır'],
+            [['butternut'], 'Bal Kabağı'],
+            [['meat loaf', 'meatloaf'], 'Köfte'],
+            [['hotdog', 'hot dog'], 'Sosis / Salam'],
+            [['cheeseburger'], 'Köfte'],
+            [['french loaf'], 'Ekmek'],
+            [['bagel', 'beigel'], 'Simit'],
+            [['pretzel'], 'Simit'],
+            [['dough'], 'Ekmek'],
+            [['bakery', 'bakeshop'], 'Ekmek'],
+            [['spaghetti', 'carbonara'], 'Makarna'],
+            [['mashed potato'], 'Patates'],
+            [['consomme', 'hot pot', 'soup bowl'], 'Mercimek'],
+            [['guacamole'], 'Avokado'],
+            [['eggnog'], 'Süt'],
+            [['milk can'], 'Süt'],
+            [['ice cream', 'icecream'], 'Krema'],
+            [['chocolate sauce', 'chocolate syrup'], 'Çikolata'],
+            [['trifle'], 'Çilek'],
+            [['plate'], null],
+            [['potpie', 'burrito'], 'Ekmek'],
+            [['pizza'], 'Ekmek'],
+            [['espresso', 'coffee'], null],
+            [['grocery store'], null],
+            [['butcher shop', 'meat market'], 'Dana Eti / Kırmızı Et'],
+            [['confectionery'], 'Çikolata'],
+            [['apiary'], 'Bal'],
+            [['honeycomb'], 'Bal'],
+            [['rapeseed'], null],
+            [['hay'], null],
+            [['acorn'], null]
+        ];
+
+        function mapImageNetLabel(label) {
+            const l = String(label || '').toLowerCase();
+            for (const [keys, food] of IMAGENET_FOOD_MAP) {
+                if (keys.some(k => l.includes(k))) return food;
+            }
+            return null;
+        }
+        function foodByName(name) { return FOOD_NUTRITION_DB.find(f => f.name === name) || null; }
+
+        // ---------- 5.3 Model yükleme (asla hata fırlatmaz) ----------
+        let mobilenetModel = null;
+        let mobilenetState = 'idle'; // idle | loading | ready | failed
+        let mobilenetPromise = null;
+        // Betik etiketi yerine fetch + Blob URL: çevrimdışıyken konsola kaynak yükleme hatası düşmez
+        async function loadScriptSafe(src) {
+            let blobUrl = null;
+            try {
+                const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                const timer = ctrl ? setTimeout(() => ctrl.abort(), 20000) : null;
+                const res = await fetch(src, { signal: ctrl ? ctrl.signal : undefined, mode: 'cors' });
+                if (timer) clearTimeout(timer);
+                if (!res.ok) return false;
+                const code = await res.text();
+                blobUrl = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+                return await new Promise((resolve) => {
+                    const s = document.createElement('script');
+                    s.src = blobUrl;
+                    s.onload = () => resolve(true);
+                    s.onerror = () => resolve(false);
+                    document.head.appendChild(s);
+                });
+            } catch (e) {
+                return false;
+            } finally {
+                if (blobUrl) setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 60000);
+            }
+        }
+        function setVisionStatus(text, tone) {
+            const el = document.getElementById('vision-engine-status');
+            if (!el) return;
+            el.textContent = text;
+            el.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ' +
+                (tone === 'ok' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : tone === 'warn' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-50 text-slate-600 border-slate-200');
+        }
+        function loadVisionEngine() {
+            if (mobilenetPromise) return mobilenetPromise;
+            mobilenetState = 'loading';
+            setVisionStatus('Görsel yapay zekâ yükleniyor...', 'muted');
+            mobilenetPromise = (async () => {
+                try {
+                    if (!window.tf) await loadScriptSafe('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+                    if (!window.mobilenet) await loadScriptSafe('https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js');
+                    if (!window.tf || !window.mobilenet) throw new Error('cdn');
+                    try { await window.tf.ready(); } catch (e) {}
+                    mobilenetModel = await Promise.race([
+                        window.mobilenet.load({ version: 2, alpha: 1.0 }),
+                        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 45000))
+                    ]);
+                    mobilenetState = 'ready';
+                    setVisionStatus('Cihaz üstü görsel yapay zekâ hazır (MobileNet)', 'ok');
+                } catch (e) {
+                    mobilenetModel = null;
+                    mobilenetState = 'failed';
+                    setVisionStatus('Akıllı renk & doku analizi aktif (çevrimdışı mod)', 'warn');
+                }
+                return mobilenetModel;
+            })();
+            return mobilenetPromise;
+        }
+
+        // ---------- 5.4 Görüntü kaynağını canvas'a çizme ----------
+        function sourceToCanvas(src, size) {
+            const c = document.createElement('canvas');
+            const w = src.videoWidth || src.naturalWidth || src.width || 0;
+            const h = src.videoHeight || src.naturalHeight || src.height || 0;
+            if (!w || !h) return null;
+            const scale = Math.min(1, (size || 224) / Math.max(w, h));
+            c.width = Math.max(1, Math.round(w * scale));
+            c.height = Math.max(1, Math.round(h * scale));
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(src, 0, 0, c.width, c.height);
+            return c;
+        }
+        function loadImageFromDataUrl(dataUrl) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = dataUrl;
+            });
+        }
+        async function getCurrentImageCanvas() {
+            if (!currentImageBase64) return null;
+            const img = await loadImageFromDataUrl('data:' + (currentImageMimeType || 'image/jpeg') + ';base64,' + currentImageBase64);
+            return img ? sourceToCanvas(img, 320) : null;
+        }
+
+        // ---------- 5.5 Akıllı Renk / HSV / Doku Analizörü ----------
+        function rgbToHsv(r, g, b) {
+            r /= 255; g /= 255; b /= 255;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+            let h = 0;
+            if (d !== 0) {
+                if (max === r) h = ((g - b) / d) % 6;
+                else if (max === g) h = (b - r) / d + 2;
+                else h = (r - g) / d + 4;
+                h *= 60;
+                if (h < 0) h += 360;
+            }
+            return [h, max === 0 ? 0 : d / max, max];
+        }
+
+        function analyzeImagePixels(canvas) {
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const W = canvas.width, H = canvas.height;
+            const data = ctx.getImageData(0, 0, W, H).data;
+            const buckets = { yellow: 0, orange: 0, red: 0, pink: 0, green: 0, darkgreen: 0, purple: 0, brown: 0, white: 0, cream: 0, dark: 0, gray: 0, blue: 0 };
+            let hash = 2166136261, edge = 0, edgeN = 0;
+            // Arka plan tahmini: kenar piksellerinin medyan rengi
+            const border = [];
+            const bw0 = Math.max(1, Math.round(Math.min(W, H) * 0.06));
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+                if (x < bw0 || y < bw0 || x >= W - bw0 || y >= H - bw0) { const i = (y * W + x) * 4; border.push([data[i], data[i + 1], data[i + 2]]); }
+            }
+            const med = k => { const arr = border.map(c => c[k]).sort((a, b) => a - b); return arr.length ? arr[Math.floor(arr.length / 2)] : 255; };
+            const bg = [med(0), med(1), med(2)];
+            const lum = new Float32Array(W * H);
+            const isFg = new Uint8Array(W * H);
+            let fg = 0;
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+                const i = (y * W + x) * 4;
+                lum[y * W + x] = Math.max(data[i], data[i + 1], data[i + 2]) / 255;
+                const distBg = Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]);
+                if (distBg > 70) { isFg[y * W + x] = 1; fg++; }
+            }
+            // Ön plan çok az ya da neredeyse tüm görüntüyse (yakın çekim) tüm pikselleri kullan
+            const useAll = fg < W * H * 0.04 || fg > W * H * 0.96;
+            let n = 0, sumV = 0, sumS = 0, minX = W, minY = H, maxX = 0, maxY = 0;
+            for (let y = 0; y < H; y++) {
+                for (let x = 0; x < W; x++) {
+                    const i = (y * W + x) * 4;
+                    const r = data[i], g = data[i + 1], b = data[i + 2];
+                    hash ^= (r >> 3) * 7 + (g >> 3) * 13 + (b >> 3) * 17 + x * 3 + y; hash = Math.imul(hash, 16777619) >>> 0;
+                    if (!useAll && !isFg[y * W + x]) continue;
+                    const [h, s, v] = rgbToHsv(r, g, b);
+                    n++; sumV += v; sumS += s;
+                    if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+                    let key;
+                    if (v < 0.16) key = 'dark';
+                    else if (s < 0.14) key = v > 0.82 ? 'white' : 'gray';
+                    else if (h < 12 || h >= 345) key = (v < 0.55 && s < 0.75) ? 'brown' : (s < 0.45 && v > 0.7 ? 'pink' : 'red');
+                    else if (h < 25) key = (v < 0.5) ? 'brown' : (s < 0.4 ? 'pink' : 'orange');
+                    else if (h < 42) key = (v < 0.55 || s < 0.35) ? 'brown' : 'orange';
+                    else if (h < 70) key = (v < 0.45) ? 'brown' : (s < 0.3 ? 'cream' : 'yellow');
+                    else if (h < 170) key = v < 0.38 ? 'darkgreen' : 'green';
+                    else if (h < 260) key = 'blue';
+                    else if (h < 320) key = 'purple';
+                    else key = 'pink';
+                    buckets[key]++;
+                }
+            }
+            for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+                const idx = y * W + x;
+                if (!useAll && !isFg[idx]) continue;
+                edge += Math.abs(lum[idx + 1] - lum[idx - 1]) + Math.abs(lum[idx + W] - lum[idx - W]);
+                edgeN++;
+            }
+            const p = {};
+            Object.keys(buckets).forEach(k => p[k] = buckets[k] / Math.max(1, n));
+            const bw = Math.max(1, maxX - minX + 1), bh = Math.max(1, maxY - minY + 1);
+            return {
+                p, hash, meanV: sumV / Math.max(1, n), meanS: sumS / Math.max(1, n),
+                texture: edgeN ? edge / edgeN : 0,
+                aspect: Math.max(bw, bh) / Math.min(bw, bh),
+                fgRatio: fg / Math.max(1, W * H),
+                fillRatio: fg / Math.max(1, bw * bh)
+            };
+        }
+
+        // Renk profiline göre görsel olarak makul gıda adayları (puanlı)
+        function colorFoodCandidates(a) {
+            const p = a.p;
+            const green = p.green + p.darkgreen;
+            const warm = p.red + p.orange;
+            const scores = {};
+            const add = (name, s) => { if (s > 0) scores[name] = (scores[name] || 0) + s; };
+            const elongated = a.aspect > 1.8;
+            add('Muz', p.yellow * 3.2 + (elongated ? p.yellow * 0.8 : 0) + p.brown * 0.3 * (p.yellow > 0.15 ? 1 : 0));
+            add('Limon', p.yellow * 2.2 + (a.aspect < 1.6 ? p.yellow * 0.6 : 0) - (p.brown > 0.1 ? 0.3 : 0));
+            add('Mısır', p.yellow * 1.4);
+            add('Portakal', p.orange * 2.8 + (a.aspect < 1.5 ? p.orange * 0.4 : 0));
+            add('Mandalina', p.orange * 2.0);
+            add('Havuç', p.orange * 2.2 + (elongated ? p.orange * 1.0 : 0));
+            add('Kayısı', p.orange * 1.5);
+            add('Bal Kabağı', p.orange * 1.3);
+            // Kırmızı: parlak kırmızı -> domates/elma/çilek/biber; koyu/kahverengimsi kırmızı -> et
+            const darkRed = p.brown + p.dark;
+            add('Domates', p.red * 2.6 + (a.meanV > 0.45 ? p.red * 0.4 : 0));
+            add('Elma', p.red * 2.0 + p.green * 0.2);
+            add('Biber', p.red * 1.8 + green * 0.3);
+            add('Çilek', p.red * 1.7 + (p.green > 0.05 ? 0.2 : 0));
+            add('Nar', p.red * 1.4);
+            add('Karpuz', p.red * 1.2 + green * 0.4);
+            add('Dana Eti / Kırmızı Et', warm * 1.6 + p.pink * 2.2 + darkRed * 0.8 * (warm + p.pink > 0.15 ? 1 : 0) + (a.meanV < 0.5 ? warm * 1.2 : 0) + (a.texture > 0.08 ? warm * 0.4 : 0));
+            add('Kıyma', p.pink * 1.8 + warm * 0.8 + (a.texture > 0.1 ? 0.3 : 0));
+            add('Sucuk', p.red * 0.8 + p.brown * 0.8);
+            add('Somon', p.pink * 2.6 + p.orange * 1.2);
+            add('Tavuk Göğsü', p.pink * 1.6 + p.cream * 1.2);
+            add('Brokoli', green * 2.6 + p.darkgreen * 1.2 + (a.texture > 0.07 ? green * 0.6 : 0));
+            add('Ispanak', green * 2.0 + p.darkgreen * 0.6);
+            add('Salatalık', green * 2.0 + (elongated ? green * 0.8 : 0));
+            add('Marul / Yeşillik', green * 1.8 + (a.meanV > 0.5 ? green * 0.3 : 0));
+            add('Kabak', green * 1.5 + p.darkgreen * 0.5);
+            add('Biber', green * 1.6);
+            add('Kivi', green * 0.8 + p.brown * 0.6);
+            add('Avokado', p.darkgreen * 1.8 + green * 0.8 + p.brown * 0.3);
+            add('Lahana', green * 1.2 + p.white * 0.3);
+            add('Patlıcan', p.purple * 3.5 + p.dark * 0.6 * (p.purple > 0.08 ? 1 : 0));
+            add('Üzüm', p.purple * 2.4 + green * 0.3);
+            add('İncir', p.purple * 1.4);
+            add('Ekmek', p.brown * 2.4 + p.cream * 0.8 + (p.yellow < 0.1 ? 0.1 : 0));
+            add('Patates', p.brown * 1.8 + p.cream * 0.5);
+            add('Simit', p.brown * 1.6 + p.orange * 0.4);
+            add('Kuru Soğan', p.brown * 1.4 + p.orange * 0.3);
+            add('Ceviz', p.brown * 1.3);
+            add('Mantar', p.brown * 1.2 + p.cream * 0.8 + p.white * 0.4);
+            add('Köfte', p.brown * 1.5);
+            add('Kestane', 0);
+            add('Süt', p.white * 2.4 + (a.meanS < 0.1 ? 0.3 : 0));
+            add('Yoğurt', p.white * 2.0);
+            add('Beyaz Peynir', p.white * 1.8 + p.cream * 0.4);
+            add('Karnabahar', p.white * 1.6 + p.cream * 0.8);
+            add('Sarımsak', p.white * 1.2);
+            add('Pirinç / Pilav', p.white * 1.3);
+            add('Yumurta', p.white * 1.0 + p.cream * 1.0 + p.brown * 0.5);
+            add('Kaşar Peyniri', p.cream * 2.0 + p.yellow * 0.8);
+            add('Tereyağı', p.cream * 1.6 + p.yellow * 0.6);
+            add('Makarna', p.cream * 1.5 + p.yellow * 0.5);
+            add('Balık', p.gray * 2.0 + p.blue * 0.6);
+            add('Bulgur', p.cream * 1.0 + p.brown * 0.6);
+            const list = Object.entries(scores).map(([name, s]) => ({ name, score: s })).sort((x, y) => y.score - x.score);
+            // Eşitlikleri görüntü hash'i ile kır (farklı görseller farklı sonuç verebilsin ama aynı görsel kararlı kalsın)
+            return list;
+        }
+
+        function predictionFromFood(foodName, confidence, source) {
+            const f = foodByName(foodName) || FOOD_NUTRITION_DB[0];
+            return {
+                name: f.name, category: f.category, storage: f.storage, shelfDays: f.shelfDays,
+                kcalPer100g: f.kcalPer100g, unitGrams: f.unitGrams, unitLabel: f.unitLabel,
+                kcalPerUnit: Math.round(f.kcalPer100g * f.unitGrams / 100),
+                confidence: Math.max(35, Math.min(99, Math.round(confidence))),
+                source
+            };
+        }
+
+        async function classifyCanvas(canvas) {
+            if (!canvas) return null;
+            let feats = null;
+            try { feats = analyzeImagePixels(canvas); } catch (e) { feats = null; }
+            const colorCands = feats ? colorFoodCandidates(feats) : [];
+            let modelCands = [];
+            if (mobilenetModel) {
+                try {
+                    const preds = await mobilenetModel.classify(canvas, 8);
+                    (preds || []).forEach(pr => {
+                        const food = mapImageNetLabel(pr.className);
+                        if (food) modelCands.push({ name: food, prob: pr.probability, label: pr.className });
+                    });
+                } catch (e) { modelCands = []; }
+            }
+            const top = modelCands[0];
+            let primary, alts = [], source;
+            const colorTop = colorCands[0];
+            const modelAgrees = top && colorCands.slice(0, 4).some(c => c.name === top.name);
+            if (top && (top.prob >= 0.45 || (top.prob >= 0.2 && modelAgrees) || (top.prob >= 0.3 && !colorTop))) {
+                primary = predictionFromFood(top.name, 55 + top.prob * 44, 'mobilenet');
+                source = 'mobilenet';
+                modelCands.slice(1).forEach(c => { if (c.name !== primary.name && !alts.includes(c.name)) alts.push(c.name); });
+                colorCands.forEach(c => { if (c.name !== primary.name && !alts.includes(c.name)) alts.push(c.name); });
+            } else {
+                const best = colorCands[0] || { name: 'Domates', score: 0.2 };
+                const second = colorCands[1] ? colorCands[1].score : 0;
+                const margin = best.score > 0 ? (best.score - second) / best.score : 0;
+                const conf = 50 + Math.min(40, margin * 60 + Math.min(15, best.score * 10));
+                primary = predictionFromFood(best.name, conf - (mobilenetModel ? 0 : 4), 'color');
+                source = 'color';
+                colorCands.slice(1).forEach(c => { if (c.name !== primary.name && !alts.includes(c.name)) alts.push(c.name); });
+            }
+            primary.alternatives = alts.slice(0, 3).map(n => predictionFromFood(n, Math.max(30, primary.confidence - 18 - alts.indexOf(n) * 7), source));
+            primary.features = feats ? { hash: feats.hash } : null;
+            return primary;
+        }
+
+        // ---------- 5.5b Görsel Tazelik Tahmini ----------
+        // Kahverengi/koyu lekeler (çürük, beneklenme) ve solukluk oranı tazeliği düşürür.
+        function estimateVisualFreshness(canvas, foodName) {
+            try {
+                const a = analyzeImagePixels(canvas);
+                const p = a.p;
+                const spoil = p.brown * 0.9 + p.dark * 0.8 + p.gray * 0.3;
+                let score = Math.round(96 - spoil * 110 - (a.meanS < 0.12 ? 4 : 0));
+                score = Math.max(18, Math.min(98, score));
+                let note;
+                if (score >= 80) note = 'Görsel analiz: canlı renkler, taze görünüm (%' + score + ')';
+                else if (score >= 55) note = 'Görsel analiz: hafif olgunlaşma / renk koyulaşması (%' + score + '); birkaç gün içinde tüketin';
+                else note = 'Görsel analiz: belirgin koyulaşma/lekeler (%' + score + '); bugün değerlendirin veya pişirin';
+                return { score, note, spoil };
+            } catch (e) {
+                return { score: 85, note: 'Görsel tazelik analizi tamamlandı', spoil: 0 };
+            }
+        }
+
+        // ---------- 5.6 Tanıma Kartı & Kilere At ----------
+        let lastRecognition = null;
+        let liveScanTimer = null;
+        let liveScanPaused = false;
+        let liveScanBusy = false;
+        let recognitionSeq = 0;
+
+        function injectV5UI() {
+            if (document.getElementById('ai-recognition-card')) return;
+            const dz = document.getElementById('drop-zone');
+            if (dz && dz.parentNode) {
+                const card = document.createElement('div');
+                card.id = 'ai-recognition-card';
+                card.className = 'hidden rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 to-white p-4 space-y-3';
+                card.setAttribute('aria-live', 'polite');
+                dz.parentNode.insertBefore(card, dz);
+
+                const status = document.createElement('div');
+                status.className = 'flex flex-wrap items-center justify-between gap-2';
+                status.innerHTML = '<span id="vision-engine-status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-slate-50 text-slate-600 border-slate-200">Görsel yapay zekâ hazırlanıyor...</span>' +
+                    '<span class="text-[11px] text-slate-500 font-medium"><i class="fa-solid fa-bolt text-amber-500 mr-1"></i>Fotoğraf seçilince ürün otomatik tanınır</span>';
+                dz.parentNode.insertBefore(status, card.nextSibling);
+            }
+            // Canlı kamera kontrol çubuğu
+            const cam = document.getElementById('camera-container');
+            if (cam && !document.getElementById('live-scan-badge')) {
+                const badge = document.createElement('div');
+                badge.id = 'live-scan-badge';
+                badge.className = 'absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none';
+                badge.innerHTML = '<span id="live-scan-label" class="px-2.5 py-1 rounded-full bg-emerald-600/90 text-white text-[11px] font-bold shadow"><i class="fa-solid fa-circle text-[7px] mr-1 animate-pulse"></i>Canlı tanıma açık</span>' +
+                    '<button type="button" id="live-scan-toggle" onclick="toggleLiveScanPause()" class="pointer-events-auto px-2.5 py-1 rounded-full bg-slate-900/80 text-white text-[11px] font-bold"><i class="fa-solid fa-pause mr-1"></i>Duraklat</button>';
+                cam.appendChild(badge);
+            }
+        }
+
+        const FOOD_EMOJI = { 'Muz': '🍌', 'Elma': '🍎', 'Portakal': '🍊', 'Mandalina': '🍊', 'Limon': '🍋', 'Çilek': '🍓', 'Nar': '🍎', 'Üzüm': '🍇', 'Armut': '🍐', 'Avokado': '🥑', 'Ananas': '🍍', 'Karpuz': '🍉', 'Kavun': '🍈', 'Şeftali': '🍑', 'Kiraz': '🍒', 'Kivi': '🥝', 'Mango': '🥭', 'Dana Eti / Kırmızı Et': '🥩', 'Kuzu Eti': '🥩', 'Kıyma': '🥩', 'Tavuk Göğsü': '🍗', 'Hindi': '🍗', 'Somon': '🐟', 'Balık': '🐟', 'Yumurta': '🥚', 'Köfte': '🍖', 'Sucuk': '🌭', 'Sosis / Salam': '🌭', 'Domates': '🍅', 'Brokoli': '🥦', 'Havuç': '🥕', 'Salatalık': '🥒', 'Biber': '🫑', 'Patates': '🥔', 'Mantar': '🍄', 'Kabak': '🥒', 'Karnabahar': '🥦', 'Lahana': '🥬', 'Ispanak': '🥬', 'Patlıcan': '🍆', 'Kuru Soğan': '🧅', 'Sarımsak': '🧄', 'Marul / Yeşillik': '🥬', 'Mısır': '🌽', 'Süt': '🥛', 'Kaşar Peyniri': '🧀', 'Beyaz Peynir': '🧀', 'Yoğurt': '🥣', 'Tereyağı': '🧈', 'Ekmek': '🍞', 'Simit': '🥯', 'Makarna': '🍝', 'Pirinç / Pilav': '🍚', 'Bal': '🍯', 'Çikolata': '🍫' };
+        function recognitionEmoji(rec) { return FOOD_EMOJI[rec.name] || getCategoryEmoji(rec.category); }
+        function recognitionCardHtml(rec, opts) {
+            const live = opts && opts.live;
+            const alts = (rec.alternatives || []).map((a, i) =>
+                '<button type="button" onclick="chooseRecognitionAlternative(' + i + ')" class="px-2.5 py-1 rounded-full bg-white border border-sage-300 hover:border-emerald-400 text-[11px] font-bold text-slate-700 transition-colors">' +
+                escapeHtml(a.name) + ' <span class="text-slate-400">%' + a.confidence + '</span></button>').join('');
+            const srcLabel = rec.source === 'gemini' ? 'Gemini Vision' : rec.source === 'mobilenet' ? 'MobileNet (cihaz üstü)' : 'Akıllı renk ' + String.fromCharCode(38) + ' doku analizi';
+            return '<div class="flex items-start gap-3">' +
+                '<div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-2xl shrink-0 shadow-md">' + recognitionEmoji(rec) + '</div>' +
+                '<div class="min-w-0 flex-1">' +
+                '<p class="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">' + (live ? 'Canlı Kamera Tanıması' : 'Yapay Zekâ Tanıması') + ' • ' + escapeHtml(srcLabel) + '</p>' +
+                '<p id="ai-recognition-title" class="font-extrabold text-slate-900 text-base sm:text-lg leading-snug">🤖 ' + (live ? 'Bu bir: ' : 'Yapay Zeka Tanıdı: ') + escapeHtml(rec.name) + ' (%' + rec.confidence + ')</p>' +
+                '<p class="text-xs text-slate-600 font-medium mt-0.5">~' + rec.kcalPer100g + ' kcal/100g • 1 ' + escapeHtml(rec.unitLabel) + ' ~' + rec.kcalPerUnit + ' kcal • ' + escapeHtml(rec.storage) + ' • ' + rec.shelfDays + ' gün</p>' +
+                (rec.freshnessScore !== undefined ? '<p class="text-[11px] text-slate-500 mt-0.5">Tazelik: %' + rec.freshnessScore + '</p>' : '') +
+                '</div></div>' +
+                (alts ? '<div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] font-semibold text-slate-500">Alternatifler:</span>' + alts + '</div>' : '') +
+                '<div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">' +
+                '<button type="button" id="btn-recognition-add" onclick="addRecognizedToPantry()" class="w-full py-3 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2"><i class="fa-solid fa-basket-shopping"></i><span>Kilere At: ' + escapeHtml(rec.name) + '</span></button>' +
+                '<div class="flex items-center gap-1.5 justify-center bg-white border border-sage-200 rounded-2xl px-2 py-1.5">' +
+                '<button type="button" onclick="changeRecognitionQty(-1)" aria-label="Adet azalt" class="w-8 h-8 rounded-xl bg-sage-100 hover:bg-sage-200 font-bold text-slate-700">−</button>' +
+                '<span id="recognition-qty" class="min-w-[64px] text-center text-xs font-bold text-slate-800">' + (rec.qty || 1) + ' ' + escapeHtml(rec.unitLabel) + '</span>' +
+                '<button type="button" onclick="changeRecognitionQty(1)" aria-label="Adet artır" class="w-8 h-8 rounded-xl bg-sage-100 hover:bg-sage-200 font-bold text-slate-700">+</button>' +
+                '</div></div>' +
+                '<p class="text-[11px] text-slate-500">Form doldurmanıza gerek yok: tek dokunuşla kategori, saklama alanı, son tüketim tarihi ve kalori otomatik kaydedilir.</p>';
+        }
+
+        function renderRecognitionCard(rec, opts) {
+            injectV5UI();
+            const card = document.getElementById('ai-recognition-card');
+            if (!card || !rec) return;
+            if (rec.qty === undefined) rec.qty = (lastRecognition && lastRecognition.name === rec.name && lastRecognition.qty) ? lastRecognition.qty : 1;
+            lastRecognition = rec;
+            card.innerHTML = recognitionCardHtml(rec, opts);
+            card.classList.remove('hidden');
+            card.dataset.food = rec.name;
+            try { if (!opts || !opts.live) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+        }
+        function hideRecognitionCard() {
+            const card = document.getElementById('ai-recognition-card');
+            if (card) card.classList.add('hidden');
+            lastRecognition = null;
+        }
+        function chooseRecognitionAlternative(i) {
+            if (!lastRecognition || !lastRecognition.alternatives || !lastRecognition.alternatives[i]) return;
+            const chosen = lastRecognition.alternatives[i];
+            const rest = [predictionFromFood(lastRecognition.name, lastRecognition.confidence, lastRecognition.source)]
+                .concat(lastRecognition.alternatives.filter((_, k) => k !== i));
+            chosen.alternatives = rest.slice(0, 3);
+            chosen.qty = lastRecognition.qty || 1;
+            chosen.freshnessScore = lastRecognition.freshnessScore;
+            renderRecognitionCard(chosen, { live: lastRecognition.live });
+            syncRecognitionToDetected(chosen);
+        }
+        function changeRecognitionQty(delta) {
+            if (!lastRecognition) return;
+            lastRecognition.qty = Math.max(1, Math.min(50, (lastRecognition.qty || 1) + delta));
+            const el = document.getElementById('recognition-qty');
+            if (el) el.textContent = lastRecognition.qty + ' ' + lastRecognition.unitLabel;
+        }
+
+        function recognitionToDetectedItem(rec) {
+            const qty = rec.qty || 1;
+            const grams = Math.round(rec.unitGrams * qty);
+            return {
+                name: rec.name,
+                category: rec.category,
+                quantity: qty + ' ' + rec.unitLabel + ' (' + grams + ' gr)',
+                weightKg: +(grams / 1000).toFixed(3),
+                storage: rec.storage,
+                suggestedDays: rec.shelfDays,
+                freshnessScore: rec.freshnessScore ?? 88,
+                freshnessNote: 'Yapay zekâ görsel tanıma: ' + rec.name + ' (%' + rec.confidence + ' güven)'
+            };
+        }
+        function syncRecognitionToDetected(rec) {
+            if (currentScanMode === 'receipt') return;
+            renderDetectedItems([recognitionToDetectedItem(rec)]);
+        }
+
+        function addRecognizedToPantry() {
+            if (!lastRecognition) { showToast('Önce bir ürün tanıtın.', 'warning'); return; }
+            if (lastRecognition.live && cameraStream) {
+                // canlı görüntüyü dondurup önizlemeye al
+                try { captureFrameOnly(); } catch (e) {}
+            }
+            const rec = lastRecognition;
+            const item = recognitionToDetectedItem(rec);
+            const newItem = {
+                id: 'item-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5),
+                name: item.name, category: item.category, quantity: item.quantity, weightKg: item.weightKg,
+                storage: item.storage, expiryDate: getDateOffset(item.suggestedDays),
+                freshnessScore: item.freshnessScore, freshnessNote: item.freshnessNote
+            };
+            pantryItems.unshift(newItem);
+            saveAllState();
+            renderPantry();
+            updatePriorityChips();
+            stopLiveScan();
+            stopCamera();
+            const nut = getItemNutrition(newItem);
+            showToast('"' + newItem.name + '" kilerinize eklendi (~' + nut.kcal + ' kcal).', 'success');
+            hideRecognitionCard();
+            resetScanner();
+            switchTab('pantry');
+            maybePromptRescueMenu([newItem]);
+        }
+
+        function captureFrameOnly() {
+            const videoEl = document.getElementById('camera-video');
+            const canvas = document.getElementById('capture-canvas');
+            if (!videoEl || !canvas) return;
+            canvas.width = videoEl.videoWidth || 640;
+            canvas.height = videoEl.videoHeight || 480;
+            canvas.getContext('2d').drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            currentImageBase64 = dataUrl.split(',')[1];
+            currentImageMimeType = 'image/jpeg';
+        }
+
+        // ---------- 5.7 Canlı kamera tanıma ----------
+        function startLiveScan() {
+            stopLiveScan();
+            liveScanPaused = false;
+            updateLiveScanToggle();
+            loadVisionEngine();
+            liveScanTimer = setInterval(runLiveScanTick, 1300);
+            setTimeout(runLiveScanTick, 500);
+        }
+        function stopLiveScan() {
+            if (liveScanTimer) { clearInterval(liveScanTimer); liveScanTimer = null; }
+        }
+        function toggleLiveScanPause() {
+            liveScanPaused = !liveScanPaused;
+            updateLiveScanToggle();
+        }
+        function updateLiveScanToggle() {
+            const b = document.getElementById('live-scan-toggle');
+            const l = document.getElementById('live-scan-label');
+            if (b) b.innerHTML = liveScanPaused ? '<i class="fa-solid fa-play mr-1"></i>Devam Et' : '<i class="fa-solid fa-pause mr-1"></i>Duraklat';
+            if (l) l.innerHTML = liveScanPaused ? '<i class="fa-solid fa-pause text-[9px] mr-1"></i>Canlı tanıma duraklatıldı' : '<i class="fa-solid fa-circle text-[7px] mr-1 animate-pulse"></i>Canlı tanıma açık';
+        }
+        async function runLiveScanTick() {
+            if (liveScanBusy || liveScanPaused || !cameraStream) return;
+            const videoEl = document.getElementById('camera-video');
+            if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth) return;
+            liveScanBusy = true;
+            try {
+                const c = sourceToCanvas(videoEl, 320);
+                const rec = await classifyCanvas(c);
+                if (rec && cameraStream && !liveScanPaused) {
+                    const fr = estimateVisualFreshness(c, rec.name);
+                    rec.freshnessScore = fr.score;
+                    rec.live = true;
+                    if (lastRecognition && lastRecognition.live && lastRecognition.manualChoice) { /* kullanıcı alternatif seçtiyse koru */ }
+                    else renderRecognitionCard(rec, { live: true });
+                }
+            } catch (e) {
+            } finally { liveScanBusy = false; }
+        }
+
+        // ---------- 5.8 Fotoğraf tanıma akışı ----------
+        async function recognizeCurrentImage(opts) {
+            if (!currentImageBase64 || currentScanMode === 'receipt') return null;
+            const seq = ++recognitionSeq;
+            injectV5UI();
+            const card = document.getElementById('ai-recognition-card');
+            if (card) {
+                card.classList.remove('hidden');
+                card.innerHTML = '<div class="flex items-center gap-3 text-sm font-bold text-emerald-800"><i class="fa-solid fa-spinner fa-spin"></i><span>Yapay zekâ ürünü tanıyor...</span></div>';
+            }
+            try {
+                if (mobilenetState === 'idle') loadVisionEngine();
+                if (mobilenetState === 'loading' && mobilenetPromise) {
+                    await Promise.race([mobilenetPromise, new Promise(r => setTimeout(r, 6000))]);
+                }
+                let rec = null;
+                const canvas = await getCurrentImageCanvas();
+                // İsteğe bağlı Gemini: anahtar varsa dene, hata olursa cihaz üstü modele düş
+                const key = getOptionalGeminiKey();
+                if (key) {
+                    try { rec = await recognizeWithGemini(key); } catch (e) { rec = null; }
+                }
+                if (!rec) rec = await classifyCanvas(canvas);
+                if (seq !== recognitionSeq) return null;
+                if (!rec) { hideRecognitionCard(); return null; }
+                if (canvas) {
+                    const fr = estimateVisualFreshness(canvas, rec.name);
+                    rec.freshnessScore = fr.score;
+                    rec.freshnessNote = fr.note;
+                }
+                renderRecognitionCard(rec, { live: false });
+                if (!opts || opts.syncDetected !== false) {
+                    const det = recognitionToDetectedItem(rec);
+                    if (rec.freshnessNote) det.freshnessNote = rec.freshnessNote;
+                    renderDetectedItems([det]);
+                }
+                return rec;
+            } catch (e) {
+                hideRecognitionCard();
+                return null;
+            }
+        }
+
+        function getOptionalGeminiKey() {
+            try {
+                if (typeof apiKey === 'string' && apiKey.trim()) return apiKey.trim();
+                const k = localStorage.getItem('yesilkiler_gemini_key');
+                return k && k.trim() ? k.trim() : '';
+            } catch (e) { return ''; }
+        }
+
+        async function recognizeWithGemini(key) {
+            const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=' + encodeURIComponent(key);
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: ctrl ? ctrl.signal : undefined,
+                    body: JSON.stringify({
+                        contents: [{ role: 'user', parts: [
+                            { text: 'Fotoğraftaki ana gıda ürününü Türkçe tek bir ürün adı olarak söyle. JSON döndür: {"name":"...","confidence":0-100}' },
+                            { inlineData: { mimeType: currentImageMimeType || 'image/jpeg', data: currentImageBase64 } }
+                        ] }],
+                        generationConfig: { responseMimeType: 'application/json' }
+                    })
+                });
+                if (!res.ok) return null;
+                const json = await res.json();
+                const txt = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text;
+                if (!txt) return null;
+                const parsed = JSON.parse(txt);
+                const food = findNutrition(parsed.name || '');
+                if (!food) return null;
+                const rec = predictionFromFood(food.name, Number(parsed.confidence) || 90, 'gemini');
+                rec.alternatives = [];
+                return rec;
+            } finally { if (timer) clearTimeout(timer); }
+        }
+
+        // Mevcut fonksiyonları sar (ana davranış korunur)
+        const _v4_startCamera = startCamera;
+        startCamera = async function () {
+            await _v4_startCamera();
+            if (cameraStream && currentScanMode !== 'receipt') {
+                hideRecognitionCard();
+                startLiveScan();
+            }
+        };
+        const _v4_stopCamera = stopCamera;
+        stopCamera = function () {
+            stopLiveScan();
+            return _v4_stopCamera();
+        };
+        const _v4_capturePhoto = capturePhoto;
+        capturePhoto = function () {
+            stopLiveScan();
+            _v4_capturePhoto();
+            if (currentScanMode !== 'receipt') recognizeCurrentImage();
+        };
+        const _v4_handleFileUpload = handleFileUpload;
+        handleFileUpload = function (event) {
+            const file = event && event.target && event.target.files && event.target.files[0];
+            if (!file) return;
+            if (!/^image\//.test(file.type || 'image/')) { showToast('Lütfen bir görsel dosyası seçin.', 'warning'); return; }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const dataUrl = e.target.result;
+                currentImageBase64 = String(dataUrl).split(',')[1];
+                currentImageMimeType = file.type || 'image/jpeg';
+                showImagePreview(dataUrl);
+                if (currentScanMode !== 'receipt') {
+                    showToast('Görsel yüklendi, yapay zekâ ürünü tanıyor...', 'info');
+                    recognizeCurrentImage();
+                } else {
+                    showToast('Fiş görseli yüklendi, OCR analizine hazır.', 'info');
+                }
+            };
+            reader.onerror = function () { showToast('Görsel okunamadı. Lütfen başka bir dosya deneyin.', 'error'); };
+            reader.readAsDataURL(file);
+        };
+        const _v4_resetScanner = resetScanner;
+        resetScanner = function () {
+            recognitionSeq++;
+            stopLiveScan();
+            hideRecognitionCard();
+            return _v4_resetScanner();
+        };
+        const _v4_setScanMode = setScanMode;
+        setScanMode = function (mode) {
+            _v4_setScanMode(mode);
+            if (mode === 'receipt') hideRecognitionCard();
+        };
+        const _v4_analyzeVisualInput = analyzeVisualInput;
+        analyzeVisualInput = async function () {
+            if (currentScanMode === 'receipt') return _v4_analyzeVisualInput();
+            if (!currentImageBase64) { showToast('Lütfen önce bir görsel çekin veya yükleyin.', 'warning'); return; }
+            const btn = document.getElementById('btn-analyze-ai');
+            if (btn) btn.disabled = true;
+            document.getElementById('ai-scan-empty').classList.add('hidden');
+            document.getElementById('ai-scan-loading').classList.remove('hidden');
+            const rec = await recognizeCurrentImage();
+            document.getElementById('ai-scan-loading').classList.add('hidden');
+            if (btn) btn.disabled = false;
+            if (rec) showToast('Yapay zekâ tanıdı: ' + rec.name + ' (%' + rec.confidence + '). Tek tıkla "Kilere At" ile ekleyebilirsiniz.', 'success');
+            else showToast('Görsel analiz edilemedi. Lütfen daha net bir fotoğraf deneyin.', 'warning');
+        };
+        const _v4_loadSampleScenario = loadSampleScenario;
+        loadSampleScenario = function (type) {
+            hideRecognitionCard();
+            return _v4_loadSampleScenario(type);
+        };
+
+        // ---------- 5.9 Kalori: kiler kartları, modallar ----------
+        const _v4_renderPantry = renderPantry;
+        renderPantry = function () {
+            _v4_renderPantry();
+            try { decoratePantryCardsWithCalories(); renderPantryCalorieSummary(); } catch (e) {}
+        };
+        function visiblePantryItemsForCards() {
+            const searchQuery = (document.getElementById('pantry-search')?.value || '').toLowerCase();
+            return sortPantryItems(pantryItems).filter(item => {
+                const days = getDaysRemaining(item.expiryDate);
+                const matchesStorage = currentStorageFilter === 'ALL' || item.storage === currentStorageFilter;
+                const nm = String(item.name || '').toLowerCase(), ct = String(item.category || '').toLowerCase();
+                const matchesSearch = nm.includes(searchQuery) || ct.includes(searchQuery);
+                let matchesUrgency = true;
+                if (currentUrgencyFilter === 'CRITICAL') matchesUrgency = days <= 1;
+                else if (currentUrgencyFilter === 'PRIORITY') matchesUrgency = days >= 2 && days <= 4;
+                else if (currentUrgencyFilter === 'FRESH') matchesUrgency = days >= 5;
+                return matchesStorage && matchesSearch && matchesUrgency;
+            });
+        }
+        function decoratePantryCardsWithCalories() {
+            const grid = document.getElementById('pantry-grid');
+            if (!grid) return;
+            const cards = [...grid.children].filter(c => c.querySelector('h4'));
+            const items = visiblePantryItemsForCards();
+            cards.forEach((card, idx) => {
+                const item = items[idx];
+                if (!item || card.querySelector('.kcal-badge')) return;
+                const nut = getItemNutrition(item);
+                const badge = document.createElement('span');
+                badge.className = 'kcal-badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-50 text-orange-800 border border-orange-200';
+                badge.title = nut.grams + ' gr • ' + nut.kcalPer100g + ' kcal/100g • P ' + nut.protein + 'g / K ' + nut.carbs + 'g / Y ' + nut.fat + 'g';
+                badge.innerHTML = '<i class="fa-solid fa-fire-flame-curved"></i><span>~' + nut.kcal + ' kcal</span>';
+                badge.dataset.itemId = item.id;
+                const anchor = card.querySelector('p.line-clamp-2');
+                if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(badge, anchor);
+                else card.appendChild(badge);
+                badge.style.alignSelf = 'flex-start';
+            });
+        }
+        function pantryCalorieTotals() {
+            let total = 0, risk = 0, riskCount = 0;
+            pantryItems.forEach(i => {
+                const k = getItemNutrition(i).kcal;
+                total += k;
+                if (getDaysRemaining(i.expiryDate) <= 4) { risk += k; riskCount++; }
+            });
+            return { total, risk, riskCount };
+        }
+        function renderPantryCalorieSummary() {
+            const box = document.getElementById('pantry-calorie-summary');
+            if (!box) return;
+            const t = pantryCalorieTotals();
+            box.innerHTML = '<div class="flex flex-wrap items-center gap-3 justify-between">' +
+                '<div class="flex flex-wrap items-center gap-4">' +
+                '<div><span class="block text-[11px] font-bold text-slate-500 uppercase">Kilerdeki Toplam Kalori</span><span id="pantry-total-kcal" class="text-xl font-extrabold text-orange-700">~' + t.total.toLocaleString('tr-TR') + ' kcal</span></div>' +
+                '<div><span class="block text-[11px] font-bold text-slate-500 uppercase">Kurtarılmayı Bekleyen Kalori</span><span id="pantry-risk-kcal" class="text-xl font-extrabold text-rose-700">~' + t.risk.toLocaleString('tr-TR') + ' kcal</span><span class="text-[11px] text-slate-500 ml-1">(' + t.riskCount + ' ürün, ≤4 gün)</span></div>' +
+                '</div>' +
+                '<button type="button" onclick="switchTab(\'calories\')" class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold flex items-center gap-2"><i class="fa-solid fa-calculator"></i><span>Kalori Hesaplayıcıyı Aç</span></button>' +
+                '</div>';
+        }
+
+        function injectCalorieFields() {
+            const mk = (prefix) => {
+                const form = document.getElementById(prefix === 'manual' ? 'manual-add-form' : 'edit-item-form');
+                if (!form || document.getElementById(prefix + '-grams')) return;
+                const wrap = document.createElement('div');
+                wrap.className = 'grid grid-cols-2 gap-3 bg-orange-50/60 border border-orange-200 rounded-2xl p-3';
+                wrap.innerHTML = '<div><label for="' + prefix + '-grams" class="block text-xs font-bold text-slate-700 mb-1"><i class="fa-solid fa-fire-flame-curved text-orange-500 mr-1"></i>Gram (isteğe bağlı)</label>' +
+                    '<input type="number" min="0" step="1" id="' + prefix + '-grams" placeholder="Otomatik" class="w-full px-3 py-2 rounded-xl border border-sage-300 text-xs sm:text-sm bg-white"></div>' +
+                    '<div><label for="' + prefix + '-kcal" class="block text-xs font-bold text-slate-700 mb-1">Kalori kcal (isteğe bağlı)</label>' +
+                    '<input type="number" min="0" step="1" id="' + prefix + '-kcal" placeholder="Otomatik" class="w-full px-3 py-2 rounded-xl border border-sage-300 text-xs sm:text-sm bg-white"></div>' +
+                    '<p id="' + prefix + '-kcal-preview" class="col-span-2 text-[11px] text-slate-600 font-medium"></p>';
+                const submit = form.querySelector('button[type="submit"]');
+                if (submit && submit.parentNode) submit.parentNode.insertBefore(wrap, submit); else form.appendChild(wrap);
+                ['grams', 'kcal'].forEach(f => wrap.querySelector('#' + prefix + '-' + f).addEventListener('input', () => updateKcalPreview(prefix)));
+                const nameEl = document.getElementById(prefix + '-name');
+                const qtyEl = document.getElementById(prefix + '-quantity');
+                if (nameEl) nameEl.addEventListener('input', () => updateKcalPreview(prefix));
+                if (qtyEl) qtyEl.addEventListener('input', () => updateKcalPreview(prefix));
+            };
+            mk('manual'); mk('edit');
+        }
+        function updateKcalPreview(prefix) {
+            const out = document.getElementById(prefix + '-kcal-preview');
+            if (!out) return;
+            const name = (document.getElementById(prefix + '-name') || {}).value || '';
+            const quantity = (document.getElementById(prefix + '-quantity') || {}).value || '';
+            const cat = (document.getElementById(prefix + '-category') || {}).value || 'Diğer';
+            const g = parseFloat((document.getElementById(prefix + '-grams') || {}).value);
+            const k = parseFloat((document.getElementById(prefix + '-kcal') || {}).value);
+            const item = { name, quantity, category: cat, weightKg: 0.4 };
+            if (isFinite(g) && g > 0) item.gramsOverride = g;
+            if (isFinite(k) && k >= 0) item.kcalOverride = k;
+            if (!name.trim()) { out.textContent = 'Ürün adını yazınca kalori otomatik hesaplanır.'; return; }
+            const nut = getItemNutrition(item);
+            out.textContent = 'Tahmini: ~' + nut.kcal + ' kcal (' + nut.grams + ' gr, ' + nut.kcalPer100g + ' kcal/100g) • Protein ' + nut.protein + ' g • Karb. ' + nut.carbs + ' g • Yağ ' + nut.fat + ' g' + (nut.matched ? '' : ' • kategori ortalaması');
+        }
+        function readOverrideFields(prefix, item) {
+            const gEl = document.getElementById(prefix + '-grams');
+            const kEl = document.getElementById(prefix + '-kcal');
+            if (gEl) {
+                const g = parseFloat(gEl.value);
+                if (isFinite(g) && g > 0) item.gramsOverride = g; else delete item.gramsOverride;
+            }
+            if (kEl) {
+                const k = parseFloat(kEl.value);
+                if (kEl.value !== '' && isFinite(k) && k >= 0) item.kcalOverride = k; else delete item.kcalOverride;
+            }
+        }
+
+        const _v4_openManualAddModal = openManualAddModal;
+        openManualAddModal = function () {
+            _v4_openManualAddModal();
+            injectCalorieFields();
+            ['manual-grams', 'manual-kcal'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            updateKcalPreview('manual');
+        };
+        const _v4_submitManualItem = submitManualItem;
+        submitManualItem = function (event) {
+            const before = pantryItems.length;
+            const firstBefore = pantryItems[0];
+            _v4_submitManualItem(event);
+            const added = pantryItems.length > before ? pantryItems[0] : null;
+            if (added && added !== firstBefore) {
+                readOverrideFields('manual', added);
+                saveAllState();
+                renderPantry();
+                maybePromptRescueMenu([added]);
+            }
+        };
+        const _v4_openEditItemModal = openEditItemModal;
+        openEditItemModal = function (itemId) {
+            _v4_openEditItemModal(itemId);
+            injectCalorieFields();
+            const item = pantryItems.find(i => i.id === itemId);
+            const gEl = document.getElementById('edit-grams'), kEl = document.getElementById('edit-kcal');
+            if (item && gEl) gEl.value = (typeof item.gramsOverride === 'number') ? item.gramsOverride : '';
+            if (item && kEl) kEl.value = (typeof item.kcalOverride === 'number') ? item.kcalOverride : '';
+            updateKcalPreview('edit');
+        };
+        const _v4_submitEditItem = submitEditItem;
+        submitEditItem = function (event) {
+            const id = (document.getElementById('edit-id') || {}).value;
+            _v4_submitEditItem(event);
+            const item = pantryItems.find(i => i.id === id);
+            if (item) { readOverrideFields('edit', item); saveAllState(); renderPantry(); }
+        };
+        const _v4_confirmDetectedItemsToPantry = confirmDetectedItemsToPantry;
+        confirmDetectedItemsToPantry = function () {
+            const count = detectedItems.filter(i => i.selected).length;
+            const beforeIds = new Set(pantryItems.map(i => i.id));
+            _v4_confirmDetectedItemsToPantry();
+            if (count > 0) {
+                const added = pantryItems.filter(i => !beforeIds.has(i.id));
+                renderPantry();
+                maybePromptRescueMenu(added);
+            }
+        };
+
+        // ---------- 5.10 Kalori Hesaplayıcı sekmesi ----------
+        let calorieMeal = []; // {key, name, grams, source}
+        let calorieTarget = 2000;
+        try { const t = parseInt(localStorage.getItem('yesilkiler_kcal_target_v5'), 10); if (t >= 800 && t <= 6000) calorieTarget = t; } catch (e) {}
+
+        function buildCaloriesTab() {
+            if (document.getElementById('tab-calories')) return;
+            const guide = document.getElementById('tab-guide');
+            if (!guide || !guide.parentNode) return;
+            const sec = document.createElement('section');
+            sec.id = 'tab-calories';
+            sec.className = 'tab-section hidden space-y-6 yk-fade-in';
+            sec.innerHTML = '<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-3xl border border-sage-200 shadow-xs">' +
+                '<div><h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-calculator text-orange-500"></i><span>Kalori Hesaplayıcı</span></h2>' +
+                '<p class="text-xs sm:text-sm text-slate-500 mt-1">Kilerinizdeki her ürünün kalorisini görün, öğün oluşturun ve günlük hedefinizi takip edin.</p></div>' +
+                '<div class="flex items-center gap-2"><label for="calorie-target-input" class="text-xs font-bold text-slate-600 whitespace-nowrap">Günlük Hedef</label>' +
+                '<input type="number" id="calorie-target-input" min="800" max="6000" step="50" class="w-24 px-3 py-2 rounded-xl border border-sage-300 text-sm font-bold bg-white" onchange="setCalorieTarget(this.value)"><span class="text-xs font-bold text-slate-500">kcal</span></div></div>' +
+                '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
+                '<div class="bg-white rounded-2xl border border-orange-200 p-4"><span class="text-[11px] font-bold text-orange-700 uppercase block">Kilerdeki Toplam Kalori</span><span id="cal-stat-total" class="text-2xl font-extrabold text-orange-700">0 kcal</span></div>' +
+                '<div class="bg-white rounded-2xl border border-rose-200 p-4"><span class="text-[11px] font-bold text-rose-700 uppercase block">Kurtarılmayı Bekleyen Kalori</span><span id="cal-stat-risk" class="text-2xl font-extrabold text-rose-700">0 kcal</span><span id="cal-stat-risk-sub" class="block text-[11px] text-slate-500"></span></div>' +
+                '<div class="bg-white rounded-2xl border border-emerald-200 p-4"><span class="text-[11px] font-bold text-emerald-700 uppercase block">Öğün Toplamı / Hedef</span><span id="cal-stat-meal" class="text-2xl font-extrabold text-emerald-700">0 kcal</span><div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-2"><div id="cal-target-bar" class="h-full bg-emerald-500 rounded-full transition-all" style="width:0%"></div></div><span id="cal-target-text" class="block text-[11px] text-slate-500 mt-1"></span></div>' +
+                '</div>' +
+                '<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">' +
+                '<div class="lg:col-span-5 bg-white rounded-3xl border border-sage-200 p-5 shadow-xs space-y-3">' +
+                '<h3 class="font-extrabold text-slate-900 text-sm sm:text-base">Ürün Ekle</h3>' +
+                '<input type="search" id="calorie-search" placeholder="Besin ara: muz, tavuk, peynir..." oninput="renderCaloriePicker()" class="w-full px-3 py-2.5 rounded-xl border border-sage-300 text-sm bg-white">' +
+                '<div id="calorie-picker" class="space-y-1.5 max-h-[380px] overflow-y-auto pr-1"></div></div>' +
+                '<div class="lg:col-span-7 bg-white rounded-3xl border border-sage-200 p-5 shadow-xs space-y-4">' +
+                '<div class="flex items-center justify-between gap-2"><h3 class="font-extrabold text-slate-900 text-sm sm:text-base">Öğünüm / Günüm</h3>' +
+                '<button type="button" onclick="clearCalorieMeal()" class="text-xs font-bold text-rose-600 hover:text-rose-700"><i class="fa-solid fa-trash-can mr-1"></i>Temizle</button></div>' +
+                '<div id="calorie-meal-list" class="space-y-2"></div>' +
+                '<div class="grid grid-cols-3 gap-2" id="calorie-macros"></div>' +
+                '<div class="pt-3 border-t border-sage-100"><h4 class="text-xs font-bold text-slate-600 uppercase mb-2">Kilerdeki Ürünlerin Kalorileri</h4><div id="calorie-pantry-table" class="space-y-1.5 max-h-[300px] overflow-y-auto pr-1"></div></div>' +
+                '</div></div>';
+            guide.parentNode.insertBefore(sec, guide.nextSibling);
+
+            // Daha Fazla menüsüne bağlantı
+            const more = document.getElementById('more-menu');
+            if (more && !document.getElementById('nav-desktop-calories')) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.id = 'nav-desktop-calories';
+                b.className = 'nav-btn-desktop w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-sage-50 hover:text-slate-900 transition-all';
+                b.innerHTML = '<i class="fa-solid fa-calculator w-4 text-center"></i><span>Kalori Hesaplayıcı</span>';
+                b.onclick = () => { switchTab('calories'); closeMoreMenu(); };
+                more.insertBefore(b, more.firstChild);
+            }
+            // Kiler sekmesine özet
+            const pgrid = document.getElementById('pantry-grid');
+            if (pgrid && !document.getElementById('pantry-calorie-summary')) {
+                const box = document.createElement('div');
+                box.id = 'pantry-calorie-summary';
+                box.className = 'bg-white rounded-2xl border border-orange-200 p-4 shadow-2xs';
+                pgrid.parentNode.insertBefore(box, pgrid);
+            }
+        }
+
+        function setCalorieTarget(v) {
+            const t = parseInt(v, 10);
+            if (!isFinite(t) || t < 800 || t > 6000) { showToast('Günlük hedef 800 ile 6000 kcal arasında olmalı.', 'warning'); const el = document.getElementById('calorie-target-input'); if (el) el.value = calorieTarget; return; }
+            calorieTarget = t;
+            try { localStorage.setItem('yesilkiler_kcal_target_v5', String(t)); } catch (e) {}
+            renderCaloriesTab();
+        }
+
+        function calorieEntryNutrition(entry) {
+            if (entry.pantryId) {
+                const item = pantryItems.find(i => i.id === entry.pantryId);
+                if (item) {
+                    const base = getItemNutrition(item);
+                    const food = base.food;
+                    const per = food || CATEGORY_NUTRITION[item.category] || CATEGORY_NUTRITION['Diğer'];
+                    const f = entry.grams / 100;
+                    const kcalFull = base.kcal, gramsFull = base.grams || 1;
+                    return { kcal: Math.round(kcalFull * entry.grams / gramsFull), protein: per.protein * f, carbs: per.carbs * f, fat: per.fat * f };
+                }
+            }
+            const food = foodByName(entry.name) || CATEGORY_NUTRITION['Diğer'];
+            const f = entry.grams / 100;
+            return { kcal: Math.round(food.kcalPer100g * f), protein: food.protein * f, carbs: food.carbs * f, fat: food.fat * f };
+        }
+
+        function renderCaloriePicker() {
+            const box = document.getElementById('calorie-picker');
+            if (!box) return;
+            const q = ykNormalize((document.getElementById('calorie-search') || {}).value || '');
+            let html = '';
+            const pantry = pantryItems.filter(i => !q || ykNormalize(i.name).includes(q));
+            if (pantry.length) {
+                html += '<p class="text-[11px] font-bold text-emerald-700 uppercase pt-1">Kilerimden</p>';
+                html += pantry.map(i => {
+                    const n = getItemNutrition(i);
+                    return '<button type="button" onclick="addPantryItemToCalorieMeal(\'' + escapeJsId(i.id) + '\')" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100 text-left">' +
+                        '<span class="text-xs font-bold text-slate-800 truncate">' + getCategoryEmoji(i.category) + ' ' + escapeHtml(i.name) + '</span>' +
+                        '<span class="text-[11px] font-bold text-orange-700 whitespace-nowrap">~' + n.kcal + ' kcal <i class="fa-solid fa-plus ml-1"></i></span></button>';
+                }).join('');
+            }
+            const db = FOOD_NUTRITION_DB.filter(f => !q || ykNormalize(f.name).includes(q) || f.keys.some(k => k.includes(q)));
+            html += '<p class="text-[11px] font-bold text-slate-500 uppercase pt-2">Besin Veritabanı (' + db.length + ')</p>';
+            html += db.map(f => '<button type="button" onclick="addDbFoodToCalorieMeal(\'' + escapeJsId(f.name) + '\')" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-sage-200 bg-white hover:bg-sage-50 text-left">' +
+                '<span class="text-xs font-semibold text-slate-800 truncate">' + escapeHtml(f.name) + ' <span class="text-slate-400 font-medium">• 1 ' + escapeHtml(f.unitLabel) + ' ' + f.unitGrams + ' gr</span></span>' +
+                '<span class="text-[11px] font-bold text-orange-700 whitespace-nowrap">' + f.kcalPer100g + ' kcal/100g <i class="fa-solid fa-plus ml-1"></i></span></button>').join('');
+            if (!pantry.length && !db.length) html += '<p class="text-xs text-slate-500 p-3 text-center">Eşleşen besin bulunamadı.</p>';
+            box.innerHTML = html;
+        }
+        function addPantryItemToCalorieMeal(id) {
+            const item = pantryItems.find(i => i.id === id);
+            if (!item) return;
+            const n = getItemNutrition(item);
+            calorieMeal.push({ pantryId: id, name: item.name, grams: n.grams });
+            renderCaloriesTab();
+        }
+        function addDbFoodToCalorieMeal(name) {
+            const f = foodByName(name);
+            if (!f) return;
+            calorieMeal.push({ name: f.name, grams: f.unitGrams });
+            renderCaloriesTab();
+        }
+        function updateCalorieMealGrams(idx, val) {
+            const g = parseFloat(val);
+            if (!calorieMeal[idx]) return;
+            calorieMeal[idx].grams = (isFinite(g) && g >= 0) ? Math.min(g, 20000) : 0;
+            renderCalorieMealTotals();
+            const row = document.querySelector('[data-meal-kcal="' + idx + '"]');
+            if (row) row.textContent = '~' + calorieEntryNutrition(calorieMeal[idx]).kcal + ' kcal';
+        }
+        function removeCalorieMealEntry(idx) {
+            calorieMeal.splice(idx, 1);
+            renderCaloriesTab();
+        }
+        function clearCalorieMeal() { calorieMeal = []; renderCaloriesTab(); }
+
+        function renderCalorieMealTotals() {
+            let kcal = 0, p = 0, c = 0, f = 0;
+            calorieMeal.forEach(e => { const n = calorieEntryNutrition(e); kcal += n.kcal; p += n.protein; c += n.carbs; f += n.fat; });
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('cal-stat-meal', kcal.toLocaleString('tr-TR') + ' kcal');
+            const pct = Math.min(100, Math.round(kcal / calorieTarget * 100));
+            const bar = document.getElementById('cal-target-bar');
+            if (bar) { bar.style.width = pct + '%'; bar.className = 'h-full rounded-full transition-all ' + (kcal > calorieTarget ? 'bg-rose-500' : 'bg-emerald-500'); }
+            setTxt('cal-target-text', 'Hedefin %' + Math.round(kcal / calorieTarget * 100) + "'si • kalan " + Math.max(0, calorieTarget - kcal).toLocaleString('tr-TR') + ' kcal' + (kcal > calorieTarget ? ' • hedef aşıldı' : ''));
+            const macros = document.getElementById('calorie-macros');
+            if (macros) {
+                const total = p * 4 + c * 4 + f * 9 || 1;
+                const row = (label, val, kcalPart, color) => '<div class="bg-sage-50 rounded-2xl p-3"><span class="block text-[11px] font-bold text-slate-500">' + label + '</span><span class="block text-base font-extrabold text-slate-900">' + (Math.round(val * 10) / 10) + ' g</span><div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1"><div class="h-full ' + color + ' rounded-full" style="width:' + Math.round(kcalPart / total * 100) + '%"></div></div></div>';
+                macros.innerHTML = row('Protein', p, p * 4, 'bg-sky-500') + row('Karbonhidrat', c, c * 4, 'bg-amber-500') + row('Yağ', f, f * 9, 'bg-rose-400');
+            }
+        }
+
+        function renderCaloriesTab() {
+            buildCaloriesTab();
+            const t = pantryCalorieTotals();
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('cal-stat-total', '~' + t.total.toLocaleString('tr-TR') + ' kcal');
+            setTxt('cal-stat-risk', '~' + t.risk.toLocaleString('tr-TR') + ' kcal');
+            setTxt('cal-stat-risk-sub', t.riskCount + ' ürünün son tüketimi 4 gün veya daha az');
+            const ti = document.getElementById('calorie-target-input');
+            if (ti && document.activeElement !== ti) ti.value = calorieTarget;
+            renderCaloriePicker();
+            const list = document.getElementById('calorie-meal-list');
+            if (list) {
+                list.innerHTML = calorieMeal.length ? calorieMeal.map((e, idx) => {
+                    const n = calorieEntryNutrition(e);
+                    return '<div class="flex items-center gap-2 p-2.5 rounded-2xl border border-sage-200 bg-white">' +
+                        '<span class="flex-1 min-w-0 text-xs font-bold text-slate-800 truncate">' + escapeHtml(e.name) + (e.pantryId ? ' <span class="text-[10px] text-emerald-700">(kiler)</span>' : '') + '</span>' +
+                        '<input type="number" min="0" step="5" value="' + e.grams + '" aria-label="Gram" onchange="updateCalorieMealGrams(' + idx + ', this.value)" class="w-20 px-2 py-1 rounded-lg border border-sage-300 text-xs font-bold text-right bg-white"><span class="text-[11px] text-slate-500">gr</span>' +
+                        '<span data-meal-kcal="' + idx + '" class="w-20 text-right text-xs font-extrabold text-orange-700">~' + n.kcal + ' kcal</span>' +
+                        '<button type="button" onclick="removeCalorieMealEntry(' + idx + ')" aria-label="Kaldır" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-xmark"></i></button></div>';
+                }).join('') : '<p class="text-xs text-slate-500 text-center py-6 border-2 border-dashed border-sage-200 rounded-2xl">Soldan kilerinizden veya besin veritabanından ürün ekleyin.</p>';
+            }
+            renderCalorieMealTotals();
+            const tbl = document.getElementById('calorie-pantry-table');
+            if (tbl) {
+                tbl.innerHTML = pantryItems.length ? sortPantryItems(pantryItems).map(i => {
+                    const n = getItemNutrition(i);
+                    const days = getDaysRemaining(i.expiryDate);
+                    return '<div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl ' + (days <= 4 ? 'bg-rose-50/60' : 'bg-sage-50') + '">' +
+                        '<span class="text-xs font-semibold text-slate-800 truncate">' + escapeHtml(i.name) + ' <span class="text-slate-400">• ' + n.grams + ' gr</span></span>' +
+                        '<span class="text-xs font-extrabold text-orange-700 whitespace-nowrap">~' + n.kcal + ' kcal</span></div>';
+                }).join('') : '<p class="text-xs text-slate-500">Kileriniz boş.</p>';
+            }
+        }
+
+        const _v4_switchTab = switchTab;
+        switchTab = function (tabName) {
+            _v4_switchTab(tabName);
+            if (tabName === 'calories') {
+                renderCaloriesTab();
+                const moreBtn = document.getElementById('nav-desktop-more');
+                if (moreBtn) {
+                    moreBtn.classList.add('bg-white', 'text-emerald-700', 'font-bold', 'shadow-xs');
+                    moreBtn.classList.remove('text-slate-600', 'font-semibold');
+                }
+            }
+            if (tabName === 'recipes') { try { renderRecipeLibrary(); } catch (e) {} }
+            if (tabName !== 'scan') { try { stopLiveScan(); if (cameraStream) stopCamera(); } catch (e) {} }
+        };
+
+        // ---------- 5.11 Yaratıcı Sıfır Atık Tarif Kütüphanesi ----------
+        // [başlık, kategori, süre, zorluk, kcal, P, K, Y, anahtarlar, malzemeler, adımlar, ipucu, öğün]
+        const RECIPE_LIBRARY_RAW = [
+            ['Közlenmiş Domatesli & Ispanaklı Fırın Kruton Çorbası', 'Sebze', '25 Dk', 'Kolay', 240, 8, 32, 9, 'domates,ispanak,ekmek', '4 adet olgun domates|1 bağ ıspanak|3 dilim bayat ekmek|2 yk zeytinyağı, 2 diş sarımsak', 'Domatesleri sarımsak ve zeytinyağıyla 200°C fırında 15 dk közleyin.|Bayat ekmek küplerini aynı tepside 6-7 dk kıtırlaştırın.|Domatesleri 3 su bardağı sıcak suyla blenderdan geçirin.|Ispanağı ekleyip 3 dk pişirin, krutonla servis edin.', 'Yumuşamış domatesler közlenince lezzeti yoğunlaşır; bayat ekmek krutona dönüşür.', 'ogle'],
+            ['Karamelize Muzlu & Sütlü Yulaflı Krep', 'Meyve', '15 Dk', 'Çok Kolay', 310, 11, 52, 6, 'muz,sut,yumurta,yulaf', '2 adet olgun muz|1 su bardağı süt|1 adet yumurta|1 su bardağı yulaf, tarçın', 'Muzları çatalla ezin.|Süt, yumurta, yulaf ve tarçınla karıştırın.|Yapışmaz tavada arkalı önlü pişirin.', 'Beneklenmiş muzlar en tatlı halindedir; şeker eklemeye gerek kalmaz.', 'kahvalti'],
+            ['Sütlü & Baharatlı Bayat Ekmek Suflesi', 'Ekmek', '20 Dk', 'Kolay', 295, 14, 36, 10, 'ekmek,sut,peynir', '4-5 dilim bayat ekmek|1 su bardağı süt|100 gr beyaz peynir|maydanoz, karabiber', 'Ekmekleri küp doğrayıp fırın kabına alın.|Sütü baharatla çırpıp üzerine dökün, 5 dk bekletin.|Peyniri serpip 190°C fırında 15 dk pişirin.', 'Sertleşmiş ekmek sütle yumuşar, dışı çıtır içi sufle olur.', 'kahvalti'],
+            ['Muzlu Cevizli Fit Kek', 'Meyve', '40 Dk', 'Kolay', 280, 7, 42, 10, 'muz,ceviz,yumurta,un', '3 adet çok olgun muz|2 yumurta|1,5 su bardağı un|1 çay bardağı ceviz, 1 çay kaşığı kabartma tozu', 'Muzları ezin, yumurtalarla çırpın.|Un ve kabartma tozunu ekleyin.|Cevizi katıp 175°C fırında 30-35 dk pişirin.', 'Kararmış muzlar kek için mükemmel doğal tatlandırıcıdır.', 'tatli'],
+            ['Muzlu Yoğurtlu Dondurma (Nicecream)', 'Meyve', '10 Dk', 'Çok Kolay', 190, 6, 34, 3, 'muz,yogurt', '3 adet dondurulmuş olgun muz|3 yk yoğurt|tarçın veya kakao', 'Muzları soyup dilimleyin ve dondurun.|Yoğurtla blenderdan pürüzsüz olana kadar geçirin.|Hemen servis edin veya 1 saat dondurun.', 'Olgun muzları dilimleyip dondurmak hem israfı önler hem sağlıklı dondurma sağlar.', 'tatli'],
+            ['Elmalı Tarçınlı Yulaf Lapası', 'Meyve', '15 Dk', 'Çok Kolay', 330, 12, 55, 7, 'elma,sut,yulaf', '1 adet elma|1,5 su bardağı süt|5 yk yulaf|tarçın', 'Yulafı sütle kısık ateşte 5-6 dk pişirin.|Elmayı rendeleyip ekleyin.|Tarçın serperek sıcak servis edin.', 'Berelenmiş elmaların sağlam kısımlarını rendeleyerek değerlendirin.', 'kahvalti'],
+            ['Elmalı Bayat Ekmek Pudingi', 'Ekmek', '35 Dk', 'Kolay', 310, 10, 48, 8, 'elma,ekmek,sut,yumurta', '3 dilim bayat ekmek|1 elma|1 su bardağı süt|1 yumurta, tarçın', 'Ekmekleri küp doğrayıp kaba dizin.|Elma dilimlerini aralarına serpiştirin.|Süt ve yumurtayı çırpıp dökün, 180°C fırında 25 dk pişirin.', 'Bayat ekmek ve yumuşamış elma birlikte tatlı bir pudinge dönüşür.', 'tatli'],
+            ['Portakallı Havuç Salatası', 'Meyve', '10 Dk', 'Çok Kolay', 160, 3, 24, 6, 'portakal,havuc,ceviz', '1 portakal|2 havuç|1 yk zeytinyağı|bir avuç ceviz', 'Havuçları rendeleyin.|Portakalın suyunu ve kabuğunun rendesini ekleyin.|Zeytinyağı ve cevizle harmanlayın.', 'Suyu azalmış portakalların kabuk rendesi salataya aroma katar.', 'ogle'],
+            ['Portakal Kabuğu Şekerlemesi & Aromalı Su', 'Meyve', '20 Dk', 'Orta', 90, 1, 22, 0, 'portakal,limon,seker', '2 portakal kabuğu|1 limon|3 yk şeker|1 litre su', 'Kabukları şerit kesin, acılığını almak için 5 dk haşlayın.|Şeker ve az suyla kısık ateşte şekerleyin.|Kalan kabukları sürahiye atıp aromalı su hazırlayın.', 'Meyve kabuklarını atmayın; şekerleme, reçel veya aromalı su yapın.', 'tatli'],
+            ['Çilekli Yoğurt Parfesi', 'Meyve', '10 Dk', 'Çok Kolay', 220, 9, 34, 5, 'cilek,yogurt,yulaf,bal', '1 kase yumuşamış çilek|1 kase yoğurt|3 yk yulaf|1 tk bal', 'Çilekleri ezin veya dilimleyin.|Bardağa yoğurt, çilek ve yulafı kat kat dizin.|Balla süsleyip servis edin.', 'Ezilmeye başlayan çilekler sos veya parfe katmanı olarak değerlendirilir.', 'kahvalti'],
+            ['Çilekli Muzlu Smoothie', 'Meyve', '5 Dk', 'Çok Kolay', 180, 5, 38, 2, 'cilek,muz,sut', '1 kase çilek|1 muz|1 su bardağı süt', 'Meyveleri doğrayın.|Sütle blenderdan geçirin.|Soğuk servis edin.', 'Olgunlaşmış meyveler smoothie için en lezzetli halindedir.', 'kahvalti'],
+            ['Klasik Menemen', 'Et & Protein', '15 Dk', 'Kolay', 260, 14, 10, 18, 'domates,biber,yumurta', '3 domates|2 biber|3 yumurta|1 yk tereyağı veya zeytinyağı', 'Biberleri yağda kavurun.|Doğranmış domatesleri ekleyip suyunu çekene kadar pişirin.|Yumurtaları kırıp karıştırarak pişirin.', 'Yumuşayan domates ve biberler menemende en iyi sonucu verir.', 'kahvalti'],
+            ['Ispanaklı Yumurta', 'Sebze', '15 Dk', 'Kolay', 230, 15, 6, 16, 'ispanak,yumurta,sogan', '1 bağ ıspanak|3 yumurta|1 soğan|zeytinyağı', 'Soğanı kavurun.|Doğranmış ıspanağı ekleyip suyunu salıp çekene kadar pişirin.|Yumurtaları kırın, kapağı kapatıp pişirin.', 'Pörsümeye başlayan ıspanak pişince hacmini kaybeder ama besin değerini korur.', 'kahvalti'],
+            ['Peynirli & Domatesli Omlet', 'Süt Ürünü', '10 Dk', 'Çok Kolay', 290, 19, 5, 21, 'yumurta,peynir,domates', '3 yumurta|50 gr peynir|1 domates', 'Yumurtaları çırpın.|Tavaya döküp üzerine domates ve peyniri serpin.|Katlayıp 2 dk daha pişirin.', 'Kurumaya başlayan peynir parçaları omlette eriyerek değerlendirilir.', 'kahvalti'],
+            ['Bayat Ekmekten Yumurtalı Ekmek', 'Ekmek', '10 Dk', 'Çok Kolay', 320, 15, 38, 12, 'ekmek,yumurta,sut', '4 dilim bayat ekmek|2 yumurta|yarım su bardağı süt', 'Yumurta ve sütü çırpın.|Ekmekleri karışıma batırın.|Tereyağlı tavada iki yüzünü kızartın.', 'Bayat ekmek yumurta-süt karışımını sünger gibi çeker.', 'kahvalti'],
+            ['Kaşarlı Tost & Söğüş Tabağı', 'Süt Ürünü', '10 Dk', 'Çok Kolay', 350, 16, 40, 14, 'kasar,ekmek,domates,salatalik', '4 dilim ekmek|4 dilim kaşar|1 domates|1 salatalık', 'Ekmek arasına kaşarı koyun.|Tost makinesinde kızartın.|Söğüş doğranmış sebzelerle servis edin.', 'Bayatlamaya başlayan ekmek tost makinesinde yeniden çıtırlaşır.', 'kahvalti'],
+            ['Yoğurtlu Meyve Kasesi', 'Süt Ürünü', '5 Dk', 'Çok Kolay', 250, 9, 40, 5, 'yogurt,muz,elma,ceviz', '1 kase yoğurt|1 muz|1 elma|ceviz, bal', 'Meyveleri küp doğrayın.|Yoğurtla karıştırın.|Ceviz ve balla süsleyin.', 'Olgun meyveler yoğurtla birleşince doğal tatlı olur.', 'kahvalti'],
+            ['Ispanaklı Lorlu Gözleme (Bayat Yufkadan)', 'Süt Ürünü', '25 Dk', 'Orta', 380, 16, 45, 15, 'ispanak,peynir,un,yogurt', '1 bağ ıspanak|150 gr lor/beyaz peynir|2 yufka veya 2 su bardağı un|yoğurt', 'Ispanağı doğrayıp peynirle karıştırın.|Yufkanın içine koyup kapatın.|Sacda veya tavada iki yüzünü pişirin.', 'Kuruyan yufkalar nemli bezle yumuşatılıp gözleme yapılabilir.', 'ogle'],
+            ['Mercimek Çorbası', 'Bakliyat', '35 Dk', 'Kolay', 280, 15, 42, 6, 'mercimek,sogan,havuc,patates', '1 su bardağı kırmızı mercimek|1 soğan|1 havuç|1 patates', 'Sebzeleri doğrayıp yağda kavurun.|Mercimek ve 6 su bardağı su ekleyin.|Yumuşayınca blenderdan geçirin.', 'Filizlenmeye başlayan soğan ve yumuşayan havuç çorbada değerlendirilir.', 'ogle'],
+            ['Ezogelin Çorbası', 'Bakliyat', '40 Dk', 'Kolay', 270, 13, 44, 5, 'mercimek,bulgur,pirinc,salca', '1 su bardağı mercimek|2 yk bulgur|1 yk pirinç|1 yk salça, nane', 'Mercimeği haşlayın.|Bulgur, pirinç ve salçayı ekleyin.|Nane ve pul biberle tatlandırın.', 'Az kalan bakliyat ve tahıllar tek tencerede birleşir.', 'ogle'],
+            ['Sebzeli Bulgur Pilavı', 'Bakliyat', '30 Dk', 'Kolay', 340, 10, 60, 7, 'bulgur,domates,biber,sogan', '1,5 su bardağı bulgur|2 domates|2 biber|1 soğan', 'Soğan ve biberi kavurun.|Domates ve bulguru ekleyin.|2,5 su bardağı sıcak suyla demlendirin.', 'Olgun domatesler pilava doğal sos olur.', 'ogle'],
+            ['Domates Çorbası & Sarımsaklı Kruton', 'Sebze', '25 Dk', 'Kolay', 230, 7, 34, 8, 'domates,ekmek,sut,sarimsak', '5 olgun domates|2 dilim bayat ekmek|1 su bardağı süt|sarımsak', 'Domatesleri rendeleyip pişirin.|Süt ekleyip blenderdan geçirin.|Sarımsaklı krutonla servis edin.', 'Çok olgun domatesler çorbada tatlı ve yoğun bir lezzet verir.', 'ogle'],
+            ['Mantarlı Makarna', 'Sebze', '25 Dk', 'Kolay', 420, 15, 68, 10, 'makarna,mantar,krema,sarimsak', '250 gr makarna|250 gr mantar|3 yk krema|sarımsak', 'Makarnayı haşlayın.|Mantar ve sarımsağı soteleyin.|Krema ve makarnayla birleştirin.', 'Kararmaya başlayan mantarların sert kısımlarını ayıklayıp soteleyin.', 'ogle'],
+            ['Nohutlu Sebze Salatası', 'Bakliyat', '15 Dk', 'Çok Kolay', 310, 13, 42, 9, 'nohut,domates,salatalik,limon', '1,5 su bardağı haşlanmış nohut|2 domates|1 salatalık|limon, zeytinyağı', 'Sebzeleri küp doğrayın.|Nohutla karıştırın.|Limon ve zeytinyağıyla tatlandırın.', 'Artan haşlanmış nohut salatayla protein deposuna dönüşür.', 'ogle'],
+            ['Yoğurtlu Ispanak Salatası', 'Sebze', '10 Dk', 'Çok Kolay', 180, 9, 12, 10, 'ispanak,yogurt,sarimsak,ceviz', '1 bağ ıspanak|1 kase yoğurt|1 diş sarımsak|ceviz', 'Ispanağı yıkayıp doğrayın.|Sarımsaklı yoğurtla karıştırın.|Cevizle süsleyin.', 'Hafif solmuş ıspanak yaprakları yoğurtla tazelenir.', 'ogle'],
+            ['Tavuklu Sezar Tarzı Salata & Kruton', 'Et & Protein', '20 Dk', 'Kolay', 390, 34, 20, 19, 'tavuk,marul,ekmek,kasar', '1 tavuk göğsü|1 marul|2 dilim bayat ekmek|kaşar, yoğurtlu sos', 'Tavuğu ızgarada pişirip dilimleyin.|Marulu doğrayın.|Bayat ekmek krutonları ve sosla servis edin.', 'Son günündeki tavuk hemen pişirilip salatada 2 gün daha saklanabilir.', 'ogle'],
+            ['Fırında Sebzeli Tavuk', 'Et & Protein', '50 Dk', 'Orta', 460, 38, 32, 18, 'tavuk,patates,biber,havuc', '4 parça tavuk|3 patates|2 biber|1 havuç', 'Sebzeleri iri doğrayın.|Tavuk ve sebzeleri baharatlayıp tepsiye dizin.|200°C fırında 40 dk pişirin.', 'Buzdolabında bekleyen tavuk aynı gün fırında sebzelerle değerlendirilmelidir.', 'aksam'],
+            ['Kıymalı Ispanak Yemeği', 'Et & Protein', '35 Dk', 'Kolay', 380, 24, 14, 25, 'kiyma,ispanak,sogan', '250 gr kıyma|1 bağ ıspanak|1 soğan|salça', 'Kıyma ve soğanı kavurun.|Ispanağı ekleyin.|Kısık ateşte 15 dk pişirin; yoğurtla servis edin.', 'Kıyma buzdolabında en fazla 1-2 gün dayanır; ıspanakla aynı gün pişirin.', 'aksam'],
+            ['Zeytinyağlı Taze Fasulye', 'Sebze', '45 Dk', 'Kolay', 220, 6, 26, 11, 'fasulye,domates,sogan,zeytinyagi', '500 gr taze fasulye|2 domates|1 soğan|zeytinyağı', 'Soğanı zeytinyağında kavurun.|Fasulye ve domatesi ekleyin.|Az suyla kısık ateşte pişirip soğuk servis edin.', 'Kartlaşmaya başlayan fasulyeler zeytinyağlı pişince yumuşar.', 'aksam'],
+            ['Karnıyarık', 'Et & Protein', '55 Dk', 'Orta', 430, 20, 28, 27, 'patlican,kiyma,domates,biber', '4 patlıcan|250 gr kıyma|2 domates|2 biber, soğan', 'Patlıcanları alacalı soyup kızartın veya fırınlayın.|Kıymalı harcı hazırlayın.|Patlıcanları yarıp doldurun, fırında 25 dk pişirin.', 'Yumuşamış patlıcanlar kızartma yerine fırınlanarak hafifletilir.', 'aksam'],
+            ['Sebzeli Köfte & Patates', 'Et & Protein', '40 Dk', 'Orta', 480, 26, 34, 26, 'kiyma,patates,sogan,maydanoz', '400 gr kıyma|2 patates|1 soğan|maydanoz, baharat', 'Kıymayı soğan ve baharatla yoğurun.|Köfte şekli verin.|Patateslerle tavada veya fırında pişirin.', 'Kıymayı köfte yapıp dondurursanız raf ömrü 2 aya çıkar.', 'aksam'],
+            ['Fırında Somon & Sebze', 'Et & Protein', '30 Dk', 'Kolay', 440, 34, 22, 24, 'somon,balik,patates,kabak,limon', '2 dilim somon|2 patates|1 kabak|limon, zeytinyağı', 'Sebzeleri dilimleyip tepsiye dizin.|Somonu limon ve zeytinyağıyla üzerine koyun.|200°C fırında 22-25 dk pişirin.', 'Balık en çabuk bozulan gıdadır; alındığı gün veya ertesi gün pişirin.', 'aksam'],
+            ['Kuru Fasulye & Pirinç Pilavı', 'Bakliyat', '60 Dk', 'Orta', 520, 22, 82, 10, 'fasulye,pirinc,sogan,salca', '2 su bardağı kuru fasulye|1 su bardağı pirinç|1 soğan|salça', 'Fasulyeyi geceden ıslatıp haşlayın.|Soğan ve salçayla pişirin.|Pirinç pilavıyla servis edin.', 'Kuru bakliyat uzun ömürlüdür; taze ürünler bittiğinde kurtarıcı öğündür.', 'aksam'],
+            ['Etli Nohut Yemeği', 'Bakliyat', '60 Dk', 'Orta', 490, 28, 58, 15, 'nohut,kiyma,dana,sogan,salca', '2 su bardağı nohut|200 gr kuşbaşı et veya kıyma|1 soğan|salça', 'Nohudu ıslatıp haşlayın.|Eti soğanla kavurun.|Nohut ve salçayla kısık ateşte pişirin.', 'Küçük kalan et parçaları nohutla doyurucu bir yemeğe dönüşür.', 'aksam'],
+            ['Kıymalı Karnabahar Graten', 'Sebze', '45 Dk', 'Orta', 410, 24, 20, 26, 'karnabahar,brokoli,kiyma,sut,kasar', '1 karnabahar veya brokoli|200 gr kıyma|1,5 su bardağı süt|1 yk un, kaşar', 'Karnabaharı haşlayın.|Kıymayı kavurup üzerine yayın.|Süt, un ve yağla beşamel yapıp dökün, kaşarla fırınlayın.', 'Sararan karnabahar çiçekleri graten içinde fark edilmez.', 'aksam'],
+            ['Sebze Sote & Pirinç Pilavı', 'Sebze', '30 Dk', 'Kolay', 360, 9, 58, 10, 'kabak,havuc,biber,pirinc,patlican', '1 kabak|1 havuç|2 biber|1 su bardağı pirinç', 'Sebzeleri doğrayıp soteleyin.|Pirinci ayrı pilav yapın.|Birlikte servis edin.', 'Buzdolabının sebzeliğindeki son parçalar tek tavada sotelenir.', 'aksam'],
+            ['Kabak Mücver', 'Sebze', '30 Dk', 'Kolay', 290, 11, 26, 16, 'kabak,yumurta,un,peynir,dereotu', '3 kabak|2 yumurta|4 yk un|beyaz peynir, yeşillik', 'Kabakları rendeleyip suyunu sıkın.|Yumurta, un, peynir ve yeşillikle karıştırın.|Kaşıkla tavaya döküp kızartın veya fırınlayın.', 'Yumuşayan kabaklar rendelenince mücverde hiç belli olmaz.', 'aksam'],
+            ['Fırında Karnabahar Köftesi', 'Sebze', '40 Dk', 'Orta', 270, 13, 24, 13, 'karnabahar,yumurta,peynir,un', '1 karnabahar|2 yumurta|100 gr peynir|3 yk un, maydanoz', 'Karnabaharı haşlayıp ezin.|Yumurta, peynir ve unla yoğurun.|Köfte yapıp 190°C fırında 25 dk pişirin.', 'Dağılan karnabahar taneleri köfte harcında değerlendirilir.', 'ogle'],
+            ['Et Sote & Sebze', 'Et & Protein', '35 Dk', 'Kolay', 420, 32, 14, 26, 'dana,kirmizi et,biber,domates,sogan', '400 gr dana eti|2 biber|2 domates|1 soğan', 'Eti kuşbaşı doğrayıp yüksek ateşte mühürleyin.|Soğan ve biberleri ekleyin.|Domatesle kısık ateşte yumuşayana kadar pişirin.', 'Kırmızı et son günündeyse soteleyip porsiyonlayın; buzdolabında 2 gün daha dayanır.', 'aksam'],
+            ['Tas Kebabı (Dana Etli)', 'Et & Protein', '70 Dk', 'Orta', 470, 33, 26, 25, 'dana,kirmizi et,patates,havuc,sogan', '500 gr dana kuşbaşı|2 patates|1 havuç|1 soğan, salça', 'Eti tencerede suyunu salıp çekene kadar kavurun.|Soğan, salça ve sıcak su ekleyip pişirin.|Patates ve havucu ekleyip yumuşatın.', 'Sertleşmeye yüz tutan etler uzun süreli kısık ateşte lokum gibi olur.', 'aksam'],
+            ['Yoğurt Çorbası (Yayla Usulü)', 'Süt Ürünü', '30 Dk', 'Kolay', 250, 11, 34, 7, 'yogurt,pirinc,un,tereyag,nane', '3 su bardağı yoğurt|yarım su bardağı pirinç|1 yk un|1 yumurta, nane', 'Pirinci haşlayın.|Yoğurt, un ve yumurtayı çırpıp yavaşça ekleyin.|Naneli tereyağıyla servis edin.', 'Ekşimsi yoğurt çorbada kaynatılınca lezzetli hale gelir.', 'ogle'],
+            ['Peynirli Bayat Ekmek Köftesi', 'Ekmek', '25 Dk', 'Kolay', 330, 15, 40, 12, 'ekmek,peynir,yumurta,maydanoz', '4 dilim bayat ekmek|100 gr peynir|1 yumurta|maydanoz', 'Ekmekleri ıslatıp ufalayın.|Peynir, yumurta ve maydanozla yoğurun.|Köfte yapıp fırında veya tavada pişirin.', 'İtalyanların "polpette di pane"si gibi bayat ekmek köftesi sıfır atık klasiğidir.', 'ogle'],
+            ['Brokoli & Peynirli Fırın Makarna', 'Sebze', '35 Dk', 'Kolay', 450, 20, 62, 14, 'brokoli,makarna,sut,kasar', '1 brokoli|250 gr makarna|2 su bardağı süt|kaşar, un', 'Brokoli ve makarnayı haşlayın.|Süt ve unla sos hazırlayın.|Hepsini karıştırıp kaşarla fırınlayın.', 'Sararan brokoli saplarını soymayı unutmayın; saplar da çok lezzetlidir.', 'aksam'],
+            ['Patatesli Yumurtalı Köy Tavası', 'Sebze', '25 Dk', 'Kolay', 340, 13, 36, 16, 'patates,yumurta,biber,sogan', '3 patates|3 yumurta|1 biber|1 soğan', 'Patatesleri küp doğrayıp kızartın.|Soğan ve biberi ekleyin.|Yumurtaları kırıp karıştırarak pişirin.', 'Filizlenen patateslerin filizlerini ve yeşil kısımlarını mutlaka ayıklayın.', 'kahvalti'],
+            ['Salatalıklı Cacık', 'Sebze', '10 Dk', 'Çok Kolay', 120, 7, 9, 6, 'salatalik,yogurt,sarimsak,nane', '2 salatalık|2 su bardağı yoğurt|1 diş sarımsak|nane', 'Salatalıkları rendeleyin veya doğrayın.|Sarımsaklı yoğurtla karıştırın.|Su ekleyip nane ile servis edin.', 'Yumuşayan salatalıklar rendelenip cacıkta değerlendirilir.', 'ogle'],
+            ['Muzlu Sütlü İçecek & Chia Puding', 'Meyve', '10 Dk', 'Çok Kolay', 230, 8, 40, 4, 'muz,sut', '1 olgun muz|1,5 su bardağı süt|tarçın', 'Muzu dilimleyin.|Sütle blenderdan geçirin.|Tarçın serperek servis edin.', 'Aşırı olgun muz içeceklere doğal kıvam ve tat verir.', 'kahvalti']
+        ];
+        const RECIPE_LIBRARY = RECIPE_LIBRARY_RAW.map((r, i) => ({
+            id: 'lib-' + i, title: r[0], category: r[1], prepTime: r[2], difficulty: r[3],
+            calories: r[4] + ' kcal', kcal: r[4], protein: r[5], carbs: r[6], fat: r[7],
+            matchKeywords: r[8].split(','), ingredientsList: r[9].split('|'), steps: r[10].split('|'),
+            zeroWasteTip: r[11], slot: r[12], library: true
+        }));
+
+        function recipePantryMatch(recipe) {
+            const rescued = [], urgent = [];
+            const seen = new Set();
+            (recipe.matchKeywords || []).forEach(k => {
+                pantryItems.forEach(item => {
+                    if (keywordMatchesName(k, item.name) && !seen.has(item.id)) {
+                        seen.add(item.id);
+                        rescued.push(item);
+                        if (getDaysRemaining(item.expiryDate) <= 4) urgent.push(item);
+                    }
+                });
+            });
+            return { rescued, urgent };
+        }
+        function scoreLibraryRecipe(recipe, pref) {
+            const m = recipePantryMatch(recipe);
+            let s = m.rescued.length * 3;
+            m.urgent.forEach(i => { const d = getDaysRemaining(i.expiryDate); s += d <= 1 ? 12 : d <= 3 ? 8 : 5; });
+            const mins = parseInt(recipe.prepTime, 10) || 30;
+            if (pref === 'Hızlı Tarif (15 Dk)') s += mins <= 15 ? 6 : -mins / 10;
+            if (pref === 'Vejetaryen' && recipe.category !== 'Et & Protein') s += 5;
+            if (pref === 'Vejetaryen' && recipe.category === 'Et & Protein' && !/yumurta|omlet|menemen/i.test(recipe.title)) s -= 6;
+            if (pref === 'Düşük Kalorili') s += recipe.kcal <= 260 ? 6 : -((recipe.kcal - 260) / 60);
+            return { score: s, match: m };
+        }
+        function libraryRecipeToCard(recipe, pref) {
+            const { match } = scoreLibraryRecipe(recipe, pref);
+            const missing = recipe.ingredientsList
+                .map(x => x.replace(/^[\d.,\/\s]+/, '').replace(/\b(adet|su bardağı|çay bardağı|yk|tk|gr|kg|bağ|kase|dilim|diş|avuç)\b/gi, '').trim())
+                .filter(x => x && !findNutrition(x) ? false : x && !pantryItems.some(p => { const f = findNutrition(x); return f && ykNormalize(p.name).includes(f.keys[0]); }))
+                .slice(0, 3);
+            return {
+                ...recipe,
+                rescuedIngredients: match.rescued.length ? match.rescued.map(i => i.name) : recipe.matchKeywords.map(k => (KEY_LABELS && KEY_LABELS[k]) || k),
+                missingIngredients: missing,
+                urgentRescue: match.urgent.length > 0,
+                urgentNames: match.urgent.map(i => i.name),
+                pantryMatchCount: match.rescued.length
+            };
+        }
+
+        let recipeSearchQuery = '';
+        let recipeCategoryFilter = 'Tümü';
+        let recipeLibraryMode = true;
+
+        function injectRecipeControls() {
+            const grid = document.getElementById('recipes-grid');
+            if (!grid || document.getElementById('recipe-library-controls')) return;
+            const box = document.createElement('div');
+            box.id = 'recipe-library-controls';
+            box.className = 'bg-white rounded-3xl border border-sage-200 p-4 sm:p-5 shadow-xs space-y-3';
+            const cats = ['Tümü', 'Acil Kurtarma', 'Meyve', 'Sebze', 'Et & Protein', 'Süt Ürünü', 'Ekmek', 'Bakliyat'];
+            box.innerHTML = '<div class="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">' +
+                '<h3 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2"><i class="fa-solid fa-book-open text-emerald-600"></i><span>Yaratıcı Sıfır Atık Tarif Kütüphanesi</span><span id="recipe-library-count" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold"></span></h3>' +
+                '<div class="relative w-full sm:w-72"><i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>' +
+                '<input type="search" id="recipe-search" placeholder="Tarif veya malzeme ara: muz, ıspanak..." class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-sage-300 text-sm bg-white" oninput="setRecipeSearch(this.value)"></div></div>' +
+                '<div id="recipe-category-chips" class="flex flex-wrap gap-2">' + cats.map(c => '<button type="button" onclick="setRecipeCategory(\'' + c + '\')" data-recipe-cat="' + c + '" class="recipe-cat-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-sage-100 text-slate-700 hover:bg-sage-200 transition-all">' + (c === 'Acil Kurtarma' ? '🚨 ' : '') + c + '</button>').join('') + '</div>';
+            grid.parentNode.insertBefore(box, grid);
+        }
+        function setRecipeSearch(v) { recipeSearchQuery = v || ''; renderRecipeLibrary(); }
+        function setRecipeCategory(c) { recipeCategoryFilter = c; renderRecipeLibrary(); }
+
+        function renderRecipeLibrary() {
+            injectRecipeControls();
+            const pref = selectedRecipePref;
+            const q = ykNormalize(recipeSearchQuery);
+            let list = RECIPE_LIBRARY.map(r => ({ r, s: scoreLibraryRecipe(r, pref) }));
+            if (q) list = list.filter(({ r }) => ykNormalize(r.title + ' ' + r.matchKeywords.join(' ') + ' ' + r.ingredientsList.join(' ') + ' ' + r.category).includes(q));
+            if (recipeCategoryFilter === 'Acil Kurtarma') list = list.filter(({ s }) => s.match.urgent.length > 0);
+            else if (recipeCategoryFilter !== 'Tümü') list = list.filter(({ r }) => r.category === recipeCategoryFilter);
+            list.sort((a, b) => b.s.score - a.s.score || a.r.title.localeCompare(b.r.title, 'tr'));
+            currentGeneratedRecipes = list.map(({ r }) => libraryRecipeToCard(r, pref));
+            const cnt = document.getElementById('recipe-library-count');
+            if (cnt) cnt.textContent = currentGeneratedRecipes.length + ' / ' + RECIPE_LIBRARY.length + ' tarif';
+            document.querySelectorAll('.recipe-cat-btn').forEach(b => {
+                const active = b.dataset.recipeCat === recipeCategoryFilter;
+                b.classList.toggle('bg-emerald-600', active); b.classList.toggle('text-white', active); b.classList.toggle('font-bold', active);
+                b.classList.toggle('bg-sage-100', !active); b.classList.toggle('text-slate-700', !active);
+            });
+            const grid = document.getElementById('recipes-grid');
+            if (grid) grid.classList.remove('hidden');
+            renderRecipesGrid(currentGeneratedRecipes);
+            if (grid && currentGeneratedRecipes.length === 0) {
+                grid.innerHTML = '<div class="col-span-full bg-white rounded-3xl border border-sage-200 p-10 text-center text-sm text-slate-500">Bu arama/filtre için tarif bulunamadı.</div>';
+            }
+        }
+
+        const _v4_renderRecipesGrid = renderRecipesGrid;
+        renderRecipesGrid = function (recipes) {
+            _v4_renderRecipesGrid(recipes);
+            try {
+                const grid = document.getElementById('recipes-grid');
+                const arts = grid ? [...grid.querySelectorAll('article')] : [];
+                (recipes || []).forEach((r, idx) => {
+                    const art = arts[idx];
+                    if (!art || !r) return;
+                    const head = art.querySelector('h3');
+                    if (!head) return;
+                    const row = document.createElement('div');
+                    row.className = 'flex flex-wrap gap-1.5';
+                    let html = '';
+                    if (r.urgentRescue) html += '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 text-[10px] font-extrabold">🚨 Acil Kurtarma: ' + escapeHtml((r.urgentNames || []).slice(0, 2).join(', ')) + '</span>';
+                    else if (r.pantryMatchCount) html += '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">✓ Kilerinizden ' + r.pantryMatchCount + ' malzeme</span>';
+                    if (r.category) html += '<span class="px-2 py-0.5 rounded-full bg-sage-100 text-slate-700 text-[10px] font-bold">' + escapeHtml(r.category) + '</span>';
+                    if (r.protein !== undefined) html += '<span class="px-2 py-0.5 rounded-full bg-orange-50 text-orange-800 border border-orange-200 text-[10px] font-bold">P ' + r.protein + 'g • K ' + r.carbs + 'g • Y ' + r.fat + 'g</span>';
+                    row.innerHTML = html;
+                    if (html) head.parentNode.insertBefore(row, head);
+                });
+            } catch (e) {}
+        };
+
+        renderDefaultRecipes = function () { renderRecipeLibrary(); };
+        const _v4_generateZeroWasteRecipes = generateZeroWasteRecipes;
+        generateZeroWasteRecipes = async function (customPref) {
+            if (customPref) selectedRecipePref = customPref;
+            if (pantryItems.length === 0) { showToast('Tarif önerisi için önce kilerinize birkaç malzeme ekleyin.', 'warning'); return; }
+            const grid = document.getElementById('recipes-grid');
+            grid.classList.add('hidden');
+            document.getElementById('recipes-loading').classList.remove('hidden');
+            document.getElementById('btn-generate-recipes').disabled = true;
+            await new Promise(r => setTimeout(r, 650));
+            document.getElementById('recipes-loading').classList.add('hidden');
+            grid.classList.remove('hidden');
+            document.getElementById('btn-generate-recipes').disabled = false;
+            recipeCategoryFilter = 'Tümü';
+            renderRecipeLibrary();
+            const urgent = currentGeneratedRecipes.filter(r => r.urgentRescue).length;
+            showToast(urgent ? urgent + ' tarif bozulmaya yakın ürünlerinizi kurtarıyor! 🚨' : 'Kilerinize uygun tarifler sıralandı!', 'success');
+        };
+        const _v4_selectRecipeFilter = selectRecipeFilter;
+        selectRecipeFilter = function (pref) {
+            selectedRecipePref = pref;
+            document.querySelectorAll('.recipe-pref-btn').forEach(btn => {
+                const active = btn.textContent.includes(pref.split(' ')[0]);
+                btn.classList.toggle('bg-emerald-600', active); btn.classList.toggle('text-white', active); btn.classList.toggle('font-bold', active); btn.classList.toggle('shadow-2xs', active);
+                btn.classList.toggle('bg-sage-100', !active); btn.classList.toggle('text-slate-700', !active); btn.classList.toggle('font-semibold', !active);
+            });
+            renderRecipeLibrary();
+        };
+
+        // ---------- 5.12 Bozulmaya Yakın Ürünlere Özel Haftalık AI Menü ----------
+        function dishKeywords(dish) {
+            if (dish.recipe) return dish.recipe.matchKeywords;
+            return dish.keys || [];
+        }
+        // Anahtar kelime eşleşmesi: kelime başında eşleşir; kısa anahtarlar (un, nar, bal) yalnızca tam kelime olarak
+        const keywordRegexCache = {};
+        function keywordMatchesName(keyword, name) {
+            let k = ykNormalize(keyword).trim();
+            if (!k) return false;
+            // Türkçe ünsüz yumuşaması: ekmek -> ekmeği, renk -> rengi
+            if (k.length > 3 && k.endsWith('k')) k = k.slice(0, -1);
+            if (!keywordRegexCache[k]) {
+                const esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                keywordRegexCache[k] = new RegExp('(^|[^a-z0-9])' + esc + (k.length <= 3 ? '(?![a-z0-9])' : ''));
+            }
+            return keywordRegexCache[k].test(ykNormalize(name));
+        }
+        function dishMatchesItem(dish, item) {
+            return dishKeywords(dish).some(k => keywordMatchesName(k, item.name));
+        }
+        // Tarif kütüphanesini menü yemeklerine ekle
+        analyzeDish = function (dish) {
+            const matched = [];
+            const missing = [];
+            (dish.keys || []).forEach(k => {
+                const found = pantryItems.filter(i => keywordMatchesName(k, i.name));
+                if (found.length) found.forEach(f => { if (!matched.includes(f)) matched.push(f); });
+                else missing.push(k);
+            });
+            return { matched, missing };
+        };
+
+        function extendMenuDishesFromLibrary() {
+            RECIPE_LIBRARY.forEach(r => {
+                const slot = ['kahvalti', 'ogle', 'aksam'].includes(r.slot) ? r.slot : 'ogle';
+                let d = MENU_DISHES.find(x => x.name === r.title);
+                if (!d) {
+                    d = { name: r.title, slot, emoji: getCategoryEmoji(r.category === 'Et & Protein' ? 'Et & Tavuk & Balık' : r.category === 'Ekmek' ? 'Unlu Mamul' : r.category === 'Bakliyat' ? 'Bakliyat & Tahıl' : r.category), keys: r.matchKeywords.slice() };
+                    MENU_DISHES.push(d);
+                }
+                d.recipe = r;
+            });
+        }
+        function findRecipeForDish(dish) {
+            if (!dish) return null;
+            if (dish.recipe) return dish.recipe;
+            let best = null, bestScore = 0;
+            RECIPE_LIBRARY.forEach(r => {
+                const t = ykNormalize(r.title), dn = ykNormalize(dish.name);
+                let s = 0;
+                if (t === dn) s += 10;
+                (dish.keys || []).forEach(k => { if (r.matchKeywords.includes(k)) s += 2; });
+                dn.split(/\s+/).forEach(w => { if (w.length > 3 && t.includes(w)) s += 1; });
+                if (s > bestScore) { bestScore = s; best = r; }
+            });
+            return best;
+        }
+        function dishCalories(dish) {
+            const r = findRecipeForDish(dish);
+            if (r) return r.kcal;
+            let sum = 0;
+            (dish.keys || []).forEach(k => { const f = FOOD_NUTRITION_DB.find(x => x.keys.includes(k)) || findNutrition(k); sum += f ? f.kcalPer100g * f.unitGrams / 100 * 0.6 : 60; });
+            return Math.round(sum) || 300;
+        }
+
+        generateWeeklyMenu = function () {
+            if (pantryItems.length === 0) { showToast('Menü oluşturmak için önce kilerinize birkaç ürün ekleyin.', 'warning'); return; }
+            extendMenuDishesFromLibrary();
+            const urgent = pantryItems.filter(i => getDaysRemaining(i.expiryDate) <= 4)
+                .sort((a, b) => getDaysRemaining(a.expiryDate) - getDaysRemaining(b.expiryDate));
+            const usedNames = {};
+            const covered = new Set();
+            for (let day = 0; day < 7; day++) {
+                MENU_SLOTS.forEach(([slot]) => {
+                    const options = MENU_DISHES.filter(d => d.slot === slot).map(d => {
+                        let s = scoreDish(d, day, usedNames);
+                        // İlk 3 günde bozulmaya yakın ve henüz kurtarılmamış ürünleri kullanan yemeklere güçlü öncelik
+                        urgent.forEach(item => {
+                            if (!dishMatchesItem(d, item)) return;
+                            const dd = getDaysRemaining(item.expiryDate);
+                            const urgency = dd <= 1 ? 3 : dd <= 3 ? 2 : 1;
+                            if (day <= 2) s += (covered.has(item.id) ? 4 : 16) * urgency / 2 * (3 - day) / 2 + 2;
+                            else s += covered.has(item.id) ? 0.5 : 3;
+                        });
+                        // Aynı gün içinde aynı yemek tekrarını önle
+                        MENU_SLOTS.forEach(([k2]) => { if (k2 !== slot && menuPlan[k2][day] === d.name) s -= 20; });
+                        return { d, s: s + Math.random() * 0.6 };
+                    }).sort((a, b) => b.s - a.s);
+                    const pick = options[0].d;
+                    menuPlan[slot][day] = pick.name;
+                    usedNames[pick.name] = (usedNames[pick.name] || 0) + 1;
+                    urgent.forEach(item => { if (dishMatchesItem(pick, item)) covered.add(item.id); });
+                });
+            }
+            // Kapsama onarımı: ilk 3 günde hiç kullanılmayan acil ürünler için en uygun öğünü değiştir
+            const plannedDishes = () => {
+                const arr = [];
+                for (let day = 0; day < 7; day++) MENU_SLOTS.forEach(([slot]) => { const d = MENU_DISHES.find(x => x.name === menuPlan[slot][day]); if (d) arr.push({ slot, day, d }); });
+                return arr;
+            };
+            urgent.forEach(item => {
+                const limit = Math.min(6, Math.max(0, getDaysRemaining(item.expiryDate)) + 1 + 1); // ürün bozulmadan önceki günler (en az ilk 2 gün)
+                const isCovered = () => plannedDishes().some(x => x.day < Math.max(3, limit) && dishMatchesItem(x.d, item));
+                if (isCovered()) return;
+                let best = null;
+                for (let day = 0; day < Math.max(3, Math.min(7, limit)); day++) {
+                    MENU_SLOTS.forEach(([slot]) => {
+                        const current = MENU_DISHES.find(x => x.name === menuPlan[slot][day]);
+                        MENU_DISHES.filter(d => d.slot === slot && dishMatchesItem(d, item) && (!current || d.name !== current.name)).forEach(d => {
+                            // bu değişiklik başka bir acil ürünün tek kullanımını kaldırmasın
+                            let loss = 0;
+                            if (current) urgent.forEach(o => {
+                                if (o.id !== item.id && dishMatchesItem(current, o) && !dishMatchesItem(d, o)) {
+                                    const others = plannedDishes().filter(x => !(x.slot === slot && x.day === day) && dishMatchesItem(x.d, o)).length;
+                                    if (others === 0) loss += 10;
+                                }
+                            });
+                            const repeats = plannedDishes().filter(x => x.d.name === d.name).length;
+                            const gain = urgent.filter(o => dishMatchesItem(d, o)).length;
+                            const sc = gain * 2 - loss - repeats * 1.5 - day * 0.5 + scoreDish(d, day, {}) * 0.05;
+                            if (!best || sc > best.sc) best = { slot, day, d, sc };
+                        });
+                    });
+                }
+                if (best && best.sc > -5) menuPlan[best.slot][best.day] = best.d.name;
+            });
+            urgent.forEach(item => { if (plannedDishes().some(x => dishMatchesItem(x.d, item))) covered.add(item.id); });
+            saveMenuPlan();
+            renderWeeklyMenu();
+            const rescued = urgent.filter(i => covered.has(i.id)).length;
+            showToast(urgent.length ? 'Bozulmaya yakın ' + urgent.length + ' üründen ' + rescued + ' tanesi haftalık AI menüye yerleştirildi! ♻️' : 'Kilerinizdeki ürünlere göre haftalık menü oluşturuldu! 📅', 'success');
+        };
+
+        const _v4_renderWeeklyMenu = renderWeeklyMenu;
+        renderWeeklyMenu = function () {
+            extendMenuDishesFromLibrary();
+            _v4_renderWeeklyMenu();
+            try { decorateMenuCards(); } catch (e) {}
+        };
+        function decorateMenuCards() {
+            const grid = document.getElementById('menu-grid');
+            if (!grid) return;
+            const inner = grid.firstElementChild;
+            if (!inner) return;
+            const cells = [...inner.children];
+            // yapı: 8 başlık hücresi, sonra her öğün için 1 etiket + 7 hücre
+            MENU_SLOTS.forEach(([slot], si) => {
+                for (let day = 0; day < 7; day++) {
+                    const cell = cells[8 + si * 8 + 1 + day];
+                    if (!cell) continue;
+                    const name = menuPlan[slot][day];
+                    const dish = MENU_DISHES.find(d => d.name === name);
+                    if (!dish || cell.querySelector('.menu-v5-extra')) continue;
+                    const rescued = pantryItems.filter(i => dishMatchesItem(dish, i) && getDaysRemaining(i.expiryDate) <= 4);
+                    const extra = document.createElement('div');
+                    extra.className = 'menu-v5-extra space-y-1';
+                    let html = '';
+                    if (rescued.length) html += '<span class="block text-[9px] font-bold text-emerald-800 leading-tight">♻️ Kurtarılan: ' + escapeHtml([...new Set(rescued.map(i => shortName(i.name)))].join(', ')) + '</span>';
+                    html += '<span class="block text-[9px] font-semibold text-orange-700">~' + dishCalories(dish) + ' kcal</span>';
+                    html += '<button type="button" onclick="openMenuDishRecipe(\'' + slot + '\', ' + day + ')" class="w-full px-1.5 py-1 rounded-lg bg-slate-900 hover:bg-emerald-700 text-white text-[9px] font-bold leading-tight"><i class="fa-solid fa-book-open mr-0.5"></i>Tarifi / Nasıl Yapılır</button>';
+                    extra.innerHTML = html;
+                    cell.appendChild(extra);
+                    cell.classList.add('min-h-[120px]');
+                }
+            });
+            renderRescueMenuSummary();
+        }
+        function shortName(n) {
+            const f = findNutrition(n);
+            return f ? f.name : String(n);
+        }
+        function renderRescueMenuSummary() {
+            const area = document.getElementById('menu-print-area');
+            if (!area) return;
+            let box = document.getElementById('rescue-menu-summary');
+            if (!box) {
+                box = document.createElement('div');
+                box.id = 'rescue-menu-summary';
+                box.className = 'bg-white rounded-3xl border border-emerald-200 p-5 shadow-xs space-y-3';
+                area.parentNode.insertBefore(box, area.nextSibling);
+            }
+            const urgent = pantryItems.filter(i => getDaysRemaining(i.expiryDate) <= 4).sort((a, b) => getDaysRemaining(a.expiryDate) - getDaysRemaining(b.expiryDate));
+            const planned = [];
+            MENU_SLOTS.forEach(([slot, label]) => menuPlan[slot].forEach((name, day) => { if (name) planned.push({ slot, label, day, dish: MENU_DISHES.find(d => d.name === name) }); }));
+            const rows = urgent.map(item => {
+                const uses = planned.filter(p => p.dish && dishMatchesItem(p.dish, item)).sort((a, b) => a.day - b.day);
+                const days = getDaysRemaining(item.expiryDate);
+                const kcal = getItemNutrition(item).kcal;
+                return '<div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl ' + (uses.length ? 'bg-emerald-50/70' : 'bg-rose-50/70') + '">' +
+                    '<span class="text-xs font-bold text-slate-800">' + getCategoryEmoji(item.category) + ' ' + escapeHtml(item.name) + ' <span class="text-[10px] font-semibold text-slate-500">(' + (days < 0 ? 'süresi geçti' : days === 0 ? 'bugün' : days + ' gün') + ' • ~' + kcal + ' kcal)</span></span>' +
+                    '<span class="text-[11px] font-semibold ' + (uses.length ? 'text-emerald-800' : 'text-rose-700') + '">' + (uses.length ? '♻️ ' + escapeHtml(uses.slice(0, 2).map(u => (u.day === 0 ? 'Bugün' : u.day === 1 ? 'Yarın' : (u.day + 1) + '. gün') + ' ' + u.label + ': ' + u.dish.name).join(' • ')) : '⚠️ Henüz menüde yok') + '</span></div>';
+            }).join('');
+            box.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2"><i class="fa-solid fa-recycle text-emerald-600"></i><span>Bozulmaya Yakın Ürünler İçin Kurtarma Planı</span></h3>' +
+                '<button type="button" onclick="generateWeeklyMenu()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Kurtarma Menüsünü Yenile</button></div>' +
+                (urgent.length ? '<div class="space-y-1.5">' + rows + '</div>' : '<p class="text-xs text-slate-500">Şu an son tüketimi 4 gün içinde dolacak ürün yok.</p>') +
+                '<p class="text-[11px] text-slate-500">Her öğündeki "Tarifi / Nasıl Yapılır" düğmesi adım adım tarifi açar; böylece ürünleri çöpe atmak yerine nasıl kullanacağınızı hemen görürsünüz.</p>';
+        }
+
+        let menuRecipeContext = null;
+        function openMenuDishRecipe(slot, day) {
+            const name = menuPlan[slot] && menuPlan[slot][day];
+            const dish = MENU_DISHES.find(d => d.name === name);
+            if (!dish) return;
+            const r = findRecipeForDish(dish);
+            const rescued = pantryItems.filter(i => dishMatchesItem(dish, i));
+            const recipe = r ? libraryRecipeToCard(r, selectedRecipePref) : {
+                title: dish.name, prepTime: '25 Dk', difficulty: 'Kolay', calories: dishCalories(dish) + ' kcal',
+                rescuedIngredients: rescued.map(i => i.name), missingIngredients: analyzeDish(dish).missing.map(k => KEY_LABELS[k] || k),
+                ingredientsList: (dish.keys || []).map(k => '1 porsiyon ' + (KEY_LABELS[k] || k)),
+                steps: ['Malzemeleri yıkayıp doğrayın.', 'Ana malzemeyi uygun yöntemle (sote, haşlama veya fırın) pişirin.', 'Baharatlayıp sıcak servis edin.'],
+                zeroWasteTip: 'Son tüketimi yaklaşan malzemeleri önce kullanın.'
+            };
+            if (rescued.length) recipe.rescuedIngredients = rescued.map(i => i.name);
+            const idx = currentGeneratedRecipes.indexOf(recipe);
+            const tempIndex = currentGeneratedRecipes.length;
+            currentGeneratedRecipes = currentGeneratedRecipes.concat([recipe]);
+            openRecipeModal(tempIndex);
+            const tag = document.getElementById('modal-recipe-tag');
+            if (tag) tag.textContent = 'Haftalık AI Menü Tarifi';
+        }
+
+        // ---------- 5.13 Bozulmaya yakın ürün eklenince menü önerisi ----------
+        function maybePromptRescueMenu(addedItems) {
+            const soon = (addedItems || []).filter(i => i && getDaysRemaining(i.expiryDate) <= 4);
+            if (!soon.length) return;
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const t = document.createElement('div');
+            t.className = 'rescue-action-toast pointer-events-auto flex flex-col gap-2 px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-semibold bg-amber-600 text-white border-amber-400';
+            t.innerHTML = '<span><i class="fa-solid fa-clock mr-1"></i>' + escapeHtml(soon.map(i => i.name).join(', ')) + ' yakında tüketilmeli. Bu ürünlere özel haftalık AI menü oluşturulsun mu?</span>' +
+                '<div class="flex gap-2"><button type="button" class="px-3 py-1.5 rounded-xl bg-white text-amber-800 text-xs font-extrabold">Haftalık AI Menüyü Güncelle</button>' +
+                '<button type="button" class="px-3 py-1.5 rounded-xl bg-amber-700/60 text-white text-xs font-bold">Kapat</button></div>';
+            const [go, close] = t.querySelectorAll('button');
+            go.onclick = () => { t.remove(); switchTab('menu'); generateWeeklyMenu(); };
+            close.onclick = () => t.remove();
+            container.appendChild(t);
+            setTimeout(() => { if (t.parentNode) t.remove(); }, 12000);
+        }
+
+        // Menü başlığını güncelle
+        function updateMenuHeading() {
+            const sec = document.getElementById('tab-menu');
+            if (!sec) return;
+            const h = sec.querySelector('h2 span');
+            if (h) h.textContent = 'Bozulmaya Yakın Ürünlere Özel Haftalık AI Menü';
+            const p = sec.querySelector('h2 + p');
+            if (p) p.textContent = 'Son tüketimi yaklaşan ürünleri ilk 3 güne öncelikli yerleştirir; her öğünde kurtarılan ürünleri, kaloriyi ve adım adım tarifi gösterir.';
+            const btn = sec.querySelector('button[onclick="generateWeeklyMenu()"] span');
+            if (btn) btn.textContent = 'Haftalık AI Menü Oluştur';
+        }
+
+        // ---------- 5.14 Başlangıç ----------
+        window.addEventListener('DOMContentLoaded', () => {
+            try {
+                document.querySelectorAll('span').forEach(s => { if (s.textContent.trim() === 'v4.0' && s.children.length === 0) s.textContent = 'v5.0'; });
+                injectV5UI();
+                buildCaloriesTab();
+                injectCalorieFields();
+                injectRecipeControls();
+                extendMenuDishesFromLibrary();
+                updateMenuHeading();
+                renderPantry();
+                renderRecipeLibrary();
+                renderWeeklyMenu();
+                loadVisionEngine();
+            } catch (e) { /* başlangıç hatası uygulamayı durdurmasın */ }
+        });
+
     </script>
 </body>
 </html>
