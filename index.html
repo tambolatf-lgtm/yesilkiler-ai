@@ -189,7 +189,7 @@
                     <div>
                         <div class="flex items-center gap-1.5">
                             <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900">YeşilKiler <span class="text-emerald-600">AI</span></h1>
-                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">v5.0</span>
+                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">v5.2</span>
                         </div>
                         <p class="text-[11px] text-slate-500 hidden md:block lg:hidden 2xl:block">Akıllı Mutfak & Gıda İsrafı Önleme Sistemi</p>
                     </div>
@@ -371,7 +371,7 @@
                                     </button>
                                     <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center gap-2">
                                         <i class="fa-solid fa-camera"></i>
-                                        <span>Fotoğraf Çek (iPhone / Mobil)</span>
+                                        <span>Fotoğraf Çek</span>
                                         <input type="file" id="camera-capture-input" accept="image/*" capture="environment" class="hidden" onchange="handleFileUpload(event)">
                                     </label>
                                     <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-white hover:bg-sage-100 text-slate-700 border border-sage-300 font-bold text-xs sm:text-sm shadow-2xs transition-all flex items-center gap-2">
@@ -384,11 +384,11 @@
                                 <div id="camera-fallback-alert" class="hidden text-left bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 max-w-sm mx-auto space-y-2">
                                     <div>
                                         <strong class="block font-bold mb-0.5"><i class="fa-solid fa-circle-info mr-1 text-amber-600"></i>Canlı Kamera Açılamadı</strong>
-                                        iPhone/iOS uygulama içi tarayıcılarında veya izin kapalıyken aşağıdaki <strong>Fotoğraf Çek</strong> düğmesiyle iPhone kamerasını doğrudan kullanabilirsiniz.
+                                        Uygulama içi tarayıcılarda veya kamera izni kapalıyken aşağıdaki <strong>Fotoğraf Çek</strong> düğmesiyle cihazınızın kamerasını doğrudan kullanabilirsiniz.
                                     </div>
                                     <button type="button" onclick="triggerNativeCameraCapture()" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5">
                                         <i class="fa-solid fa-camera"></i>
-                                        <span>iPhone Kamerasıyla Fotoğraf Çek</span>
+                                        <span>Cihaz Kamerasıyla Fotoğraf Çek</span>
                                     </button>
                                 </div>
                             </div>
@@ -1827,7 +1827,7 @@
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 if (fallbackAlert) fallbackAlert.classList.remove('hidden');
                 if (isIOSDevice()) {
-                    showToast('Canlı kamera bu iOS tarayıcısında kısıtlı; iPhone kamerası açılıyor...', 'info');
+                    showToast('Canlı kamera bu tarayıcıda kısıtlı; cihaz kamerası açılıyor...', 'info');
                     triggerNativeCameraCapture();
                 } else {
                     showToast('Bu cihazda/tarayıcıda canlı kamera desteklenmiyor. Fotoğraf Çek veya Galeriden Yükle düğmesini kullanabilirsiniz.', 'warning');
@@ -1852,7 +1852,7 @@
 
             if (!stream) {
                 if (fallbackAlert) fallbackAlert.classList.remove('hidden');
-                showToast('Canlı kamera açılamadı. "Fotoğraf Çek (iPhone / Mobil)" düğmesiyle kamerayı doğrudan kullanabilirsiniz.', 'warning');
+                showToast('Canlı kamera açılamadı. "Fotoğraf Çek" düğmesiyle cihaz kamerasını doğrudan kullanabilirsiniz.', 'warning');
                 return;
             }
 
@@ -1873,7 +1873,7 @@
             } catch (err) {
                 stopCamera();
                 if (fallbackAlert) fallbackAlert.classList.remove('hidden');
-                showToast('Kamera görüntüsü başlatılamadı. "Fotoğraf Çek (iPhone / Mobil)" düğmesini kullanabilirsiniz.', 'warning');
+                showToast('Kamera görüntüsü başlatılamadı. "Fotoğraf Çek" düğmesini kullanabilirsiniz.', 'warning');
             }
         }
 
@@ -4591,7 +4591,7 @@
                             try { await window.tf.setBackend('cpu'); await window.tf.ready(); } catch (e2) {}
                         }
                     }
-                    const loadOpts = isIOSDevice() ? { version: 2, alpha: 0.5 } : { version: 2, alpha: 1.0 };
+                    const loadOpts = { version: 2, alpha: 1.0 };
                     try {
                         mobilenetModel = await Promise.race([
                             window.mobilenet.load(loadOpts),
@@ -4603,7 +4603,7 @@
                                 await window.tf.setBackend('cpu');
                                 await window.tf.ready();
                                 mobilenetModel = await Promise.race([
-                                    window.mobilenet.load({ version: 2, alpha: 0.5 }),
+                                    window.mobilenet.load({ version: 2, alpha: 1.0 }),
                                     new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 45000))
                                 ]);
                             } catch (cpuErr) { throw cpuErr; }
@@ -5838,15 +5838,30 @@
         // Anahtar kelime eşleşmesi: kelime başında eşleşir; kısa anahtarlar (un, nar, bal) yalnızca tam kelime olarak
         const keywordRegexCache = {};
         function keywordMatchesName(keyword, name) {
-            let k = ykNormalize(keyword).trim();
-            if (!k) return false;
+            const orig = ykNormalize(keyword).trim();
+            if (!orig) return false;
+            let k = orig;
             // Türkçe ünsüz yumuşaması: ekmek -> ekmeği, renk -> rengi
-            if (k.length > 3 && k.endsWith('k')) k = k.slice(0, -1);
-            if (!keywordRegexCache[k]) {
+            const softened = k.length > 3 && k.endsWith('k');
+            if (softened) k = k.slice(0, -1);
+            const cacheKey = orig;
+            if (!keywordRegexCache[cacheKey]) {
                 const esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                keywordRegexCache[k] = new RegExp('(^|[^a-z0-9])' + esc + (k.length <= 3 ? '(?![a-z0-9])' : ''));
+                // Kısa anahtar kuralı özgün uzunluğa göre: 'erik' -> 'eri' + isteğe bağlı k/ğ (erik, eriği)
+                const tail = softened ? (k.length <= 3 ? '[kg]?(?![a-z0-9])' : '[kg]?') : (orig.length <= 3 ? '(?![a-z0-9])' : '');
+                keywordRegexCache[cacheKey] = new RegExp('(^|[^a-z0-9])' + esc + tail);
             }
-            return keywordRegexCache[k].test(ykNormalize(name));
+            if (keywordRegexCache[cacheKey].test(ykNormalize(name))) return true;
+            // Ürün adı anahtardan farklıysa (ör. anahtar 'findik', ürün 'Kuruyemiş') aynı besin kaydına bak
+            const fk = FOOD_NUTRITION_DB.find(f => f.keys.includes(orig));
+            if (fk && fk.keys.some(kk => kk !== orig && keywordRegexCache[kk] && keywordRegexCache[kk].test(ykNormalize(name)))) return true;
+            if (fk) {
+                const nn = ykNormalize(fk.name);
+                const nm = ykNormalize(name);
+                if (nn && nm === nn) return true;
+                if (fk.keys.some(kk => kk !== orig && new RegExp('(^|[^a-z0-9])' + kk.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(nm))) return true;
+            }
+            return false;
         }
         function dishMatchesItem(dish, item) {
             return dishKeywords(dish).some(k => keywordMatchesName(k, item.name));
@@ -6099,6 +6114,1122 @@
             } catch (e) { /* başlangıç hatası uygulamayı durdurmasın */ }
         });
 
-    </script>
+    
+        // =========================================================================
+        // YeşilKiler AI v5.2 — Tanıma doğruluğu, kart içi düzeltme, 1000+ tarif, çeşitli kurtarma menüsü
+        // =========================================================================
+
+        // ---------- v5.2.1 ImageNet eşleme genişletmesi ----------
+        const IMAGENET_FOOD_MAP_V52 = [
+            [['meat loaf', 'meatloaf'], 'Köfte'],
+            [['butcher shop', 'meat market'], 'Dana Eti / Kırmızı Et'],
+            [['hotdog', 'hot dog'], 'Sosis / Salam'],
+            [['cheeseburger', 'hamburger'], 'Köfte'],
+            [['rotisserie'], 'Tavuk Göğsü'],
+            [['drumstick'], 'Tavuk Göğsü'],
+            [['hen', 'cock', 'rooster'], 'Tavuk Göğsü'],
+            [['turkey'], 'Hindi'],
+            [['ox', 'bison', 'water buffalo'], 'Dana Eti / Kırmızı Et'],
+            [['hog', 'wild boar', 'warthog'], 'Dana Eti / Kırmızı Et'],
+            [['bacon', 'pork'], 'Dana Eti / Kırmızı Et'],
+            [['coho', 'salmon'], 'Somon'],
+            [['trout', 'eel', 'sturgeon', 'gar', 'tench', 'barracouta', 'puffer', 'lionfish', 'rock beauty'], 'Balık'],
+            [['fish'], 'Balık'],
+            [['strawberry'], 'Çilek'],
+            [['trifle'], null],
+            [['plate', 'tray', 'dining table', 'restaurant'], null],
+            [['banana'], 'Muz'],
+            [['broccoli'], 'Brokoli'],
+            [['cauliflower'], 'Karnabahar'],
+            [['cucumber'], 'Salatalık'],
+            [['bell pepper'], 'Biber'],
+            [['head cabbage'], 'Lahana'],
+            [['zucchini'], 'Kabak'],
+            [['granny smith'], 'Elma'],
+            [['orange'], 'Portakal'],
+            [['lemon'], 'Limon'],
+            [['pomegranate'], 'Nar'],
+            [['pineapple'], 'Ananas'],
+            [['fig'], 'İncir'],
+            [['corn'], 'Mısır'],
+            [['mushroom'], 'Mantar'],
+            [['french loaf', 'bakery'], 'Ekmek'],
+            [['bagel', 'pretzel'], 'Simit'],
+            [['spaghetti', 'carbonara'], 'Makarna'],
+            [['guacamole'], 'Avokado'],
+            [['acorn squash', 'spaghetti squash'], 'Kabak'],
+            [['butternut squash'], 'Bal Kabağı'],
+            [['artichoke'], 'Enginar'],
+            [['cardoon'], 'Kereviz'],
+            [['jackfruit', 'custard apple'], 'Mango'],
+            [['eggnog', 'milk can'], 'Süt'],
+            [['dough'], 'Ekmek'],
+            [['mashed potato'], 'Patates']
+        ];
+        mapImageNetLabel = function (label) {
+            const l = String(label || '').toLowerCase();
+            for (const [keys, food] of IMAGENET_FOOD_MAP_V52) {
+                if (keys.some(k => {
+                    if (k.length <= 4) return new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(l);
+                    return l.includes(k);
+                })) return food;
+            }
+            return null;
+        };
+
+        // ---------- v5.2.2 Et / çilek / domates ayrımı için piksel özellikleri ----------
+        function meatBerryFeatures(canvas) {
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const W = canvas.width, H = canvas.height;
+            const d = ctx.getImageData(0, 0, W, H).data;
+            const border = [];
+            const bw = Math.max(1, Math.round(Math.min(W, H) * 0.06));
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+                if (x < bw || y < bw || x >= W - bw || y >= H - bw) { const i = (y * W + x) * 4; border.push([d[i], d[i + 1], d[i + 2]]); }
+            }
+            const med = k => { const a = border.map(c => c[k]).sort((p, q) => p - q); return a.length ? a[Math.floor(a.length / 2)] : 255; };
+            const bg = [med(0), med(1), med(2)];
+            let fgCount = 0;
+            const fg = new Uint8Array(W * H);
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+                const i = (y * W + x) * 4;
+                if (Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]) > 70) { fg[y * W + x] = 1; fgCount++; }
+            }
+            const useAll = fgCount < W * H * 0.04 || fgCount > W * H * 0.96;
+            let n = 0, red = 0, brightRed = 0, darkRed = 0, pale = 0, green = 0, pinkPale = 0, satSum = 0, vSum = 0, brownDark = 0, cream = 0;
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+                if (!useAll && !fg[y * W + x]) continue;
+                const i = (y * W + x) * 4;
+                const [h, s, v] = rgbToHsv(d[i], d[i + 1], d[i + 2]);
+                n++; satSum += s; vSum += v;
+                const isRed = (h < 15 || h >= 340) || (h < 22 && s > 0.5);
+                if (isRed && s > 0.25) { red++; if (s > 0.7 && v > 0.55) brightRed++; if (v < 0.5) darkRed++; }
+                if (s < 0.35 && v > 0.6) pale++;
+                if (h >= 70 && h < 170 && s > 0.2) green++;
+                if ((h < 22 || h >= 330) && s >= 0.2 && s < 0.6 && v > 0.45) pinkPale++;
+                if ((h < 45) && (v < 0.45 || (s < 0.45 && v < 0.6)) && s > 0.15) brownDark++;
+                if (h >= 20 && h < 55 && s >= 0.12 && s < 0.45 && v > 0.6) cream++;
+            }
+            const fr = x => x / Math.max(1, n);
+            return { n, red: fr(red), brightRed: fr(brightRed), darkRed: fr(darkRed), pale: fr(pale), green: fr(green), pinkPale: fr(pinkPale), brownDark: fr(brownDark), cream: fr(cream), sat: satSum / Math.max(1, n), v: vSum / Math.max(1, n) };
+        }
+
+        // Kırmızı/pembe görüntü için içerik tahmini: 'meat' | 'mince' | 'chicken' | 'strawberry' | 'tomato' | null
+        function redContentGuess(f) {
+            if (!f || !f.n) return null;
+            const reddish = f.red + f.pinkPale;
+            // Çiğ tavuk: soluk pembe/krem, düşük doygunluk
+            if (f.sat < 0.3 && (f.pale + f.cream) > 0.45 && f.pinkPale > 0.06 && f.green < 0.05) return 'chicken';
+            // Kıyma (makineden çekilmiş): koyu kırmızı lifler + soluk/metal zemin, parlak kırmızı yok
+            if (f.darkRed > 0.08 && f.brightRed < 0.05 && f.pale > 0.2 && f.green < 0.05 && f.sat < 0.45 && f.pinkPale < 0.1) return 'mince';
+            if (reddish < 0.3) {
+                // Pişmiş et: koyu kahverengi/bordo
+                if (f.brownDark > 0.18 && f.sat < 0.45 && f.green < 0.12) return 'cookedmeat';
+                return null;
+            }
+            // Çilek: canlı kırmızı + yeşil yaprak/sap belirgin
+            if (f.green >= 0.1 && f.brightRed > 0.15) return 'strawberry';
+            // Kıyma: koyu kırmızı lifler + soluk/metal arka plan, düşük parlak kırmızı
+            if (f.darkRed > 0.08 && f.brightRed < 0.05 && f.pale > 0.2) return 'mince';
+            // Et: pembe/beyaz yağ damarları (soluk pembe) belirgin veya koyu kırmızı ağırlıklı
+            if (f.pinkPale >= 0.12 || f.darkRed > 0.5) return 'meat';
+            if (f.brightRed > 0.08 && f.green < 0.1) return 'tomato';
+            return 'meat';
+        }
+
+        const _v52_classifyCanvas = classifyCanvas;
+        classifyCanvas = async function (canvas) {
+            if (!canvas) return null;
+            let feats = null, mf = null;
+            try { feats = analyzeImagePixels(canvas); } catch (e) { feats = null; }
+            try { mf = meatBerryFeatures(canvas); } catch (e) { mf = null; }
+            const colorCands = feats ? colorFoodCandidates(feats) : [];
+            const guess = redContentGuess(mf);
+            let preds = [];
+            if (mobilenetModel) {
+                try { preds = (await mobilenetModel.classify(canvas, 10)) || []; } catch (e) { preds = []; }
+            }
+            const modelCands = [];
+            preds.forEach(pr => { const food = mapImageNetLabel(pr.className); if (food) modelCands.push({ name: food, prob: pr.probability, label: pr.className }); });
+            const probOf = names => preds.filter(p => names.some(n => p.className.toLowerCase().includes(n))).reduce((s, p) => s + p.probability, 0);
+            const strawProb = probOf(['strawberry']);
+            const meatProb = probOf(['butcher shop', 'meat market', 'meat loaf', 'meatloaf', 'ox', 'bison', 'hog', 'rotisserie', 'drumstick']);
+            const topLabel = preds[0] ? preds[0].className.toLowerCase() : '';
+            const top = modelCands[0];
+
+            let primary = null, alts = [], source = 'color';
+            const colorTop = colorCands[0];
+            const modelAgrees = top && colorCands.slice(0, 4).some(c => c.name === top.name);
+            const useModel = top && (top.prob >= 0.45 || (top.prob >= 0.2 && modelAgrees) || (top.prob >= 0.3 && !colorTop));
+            if (useModel) {
+                primary = predictionFromFood(top.name, 55 + top.prob * 44, 'mobilenet');
+                source = 'mobilenet';
+                modelCands.slice(1).forEach(c => { if (c.name !== primary.name && !alts.includes(c.name)) alts.push(c.name); });
+            } else {
+                // Model kararsız: kırmızı içerik tahmini varsa onu kullan
+                let bestName = null, conf = 60;
+                if (guess === 'meat' || guess === 'cookedmeat') bestName = 'Dana Eti / Kırmızı Et';
+                else if (guess === 'mince') bestName = 'Kıyma';
+                else if (guess === 'chicken') bestName = 'Tavuk Göğsü';
+                else if (guess === 'strawberry' && strawProb >= 0.05) bestName = 'Çilek';
+                if (!bestName) {
+                    const filtered = colorCands.filter(c => c.name !== 'Çilek' || (guess === 'strawberry'));
+                    const best = filtered[0] || { name: 'Domates', score: 0.2 };
+                    const second = filtered[1] ? filtered[1].score : 0;
+                    const margin = best.score > 0 ? (best.score - second) / best.score : 0;
+                    conf = 50 + Math.min(40, margin * 60 + Math.min(15, best.score * 10)) - (mobilenetModel ? 0 : 4);
+                    bestName = best.name;
+                }
+                // Model zayıf da olsa et sınıfı gördüyse ve renk et diyorsa güveni artır
+                if ((bestName === 'Dana Eti / Kırmızı Et' || bestName === 'Kıyma') && meatProb > 0.01) conf = Math.max(conf, 70);
+                primary = predictionFromFood(bestName, conf, 'color');
+                source = 'color';
+                modelCands.forEach(c => { if (c.name !== primary.name && !alts.includes(c.name)) alts.push(c.name); });
+            }
+
+            // Çilek koruması: yalnızca model açıkça ve güçlü biçimde çilek dediyse ve görüntü et özellikleri taşımıyorsa
+            if (primary.name === 'Çilek') {
+                const strongStrawberry = source === 'mobilenet' && strawProb >= 0.5 && !(mf && mf.green < 0.02 && mf.pinkPale >= 0.15);
+                const meatLike = guess === 'meat' || guess === 'mince' || guess === 'cookedmeat' || meatProb > strawProb;
+                if (!strongStrawberry || meatLike) {
+                    const repl = (guess === 'mince') ? 'Kıyma' : (guess === 'tomato' && strawProb < 0.2 && meatProb < 0.01) ? 'Domates' : 'Dana Eti / Kırmızı Et';
+                    alts = [primary.name].concat(alts.filter(n => n !== primary.name && n !== repl));
+                    primary = predictionFromFood(repl, Math.max(55, primary.confidence - 10), source);
+                }
+            }
+            // Et sınıfı modelde belirgin ve sonuç kırmızı meyve/sebze ise düzelt
+            if (['Domates', 'Elma', 'Biber', 'Nar', 'Kiraz'].includes(primary.name) && meatProb >= 0.3 && meatProb > strawProb) {
+                alts = [primary.name].concat(alts.filter(n => n !== primary.name && n !== 'Dana Eti / Kırmızı Et'));
+                primary = predictionFromFood('Dana Eti / Kırmızı Et', 60 + meatProb * 35, 'mobilenet');
+            }
+            // Servis tabağında pişmiş et: model "plate" der, renk kahverengi -> ekmek sanılabilir
+            if (['Ekmek', 'Balık', 'Patates', 'Simit', 'Köfte'].includes(primary.name) && guess === 'cookedmeat' && /plate|tray|meat/.test(topLabel + ' ' + preds.slice(0, 3).map(p => p.className.toLowerCase()).join(' '))) {
+                if (primary.name !== 'Köfte' || meatProb > 0.005) {
+                    alts = [primary.name].concat(alts.filter(n => n !== primary.name && n !== 'Dana Eti / Kırmızı Et'));
+                    primary = predictionFromFood('Dana Eti / Kırmızı Et', 62, 'color');
+                }
+            }
+
+            colorCands.forEach(c => { if (c.name !== primary.name && !alts.includes(c.name) && !(c.name === 'Çilek' && guess !== 'strawberry' && strawProb < 0.3)) alts.push(c.name); });
+            // Kırmızı/pembe ürünlerde ilgili alternatifleri her zaman sun
+            if (mf && (mf.red + mf.pinkPale) > 0.2) {
+                ['Dana Eti / Kırmızı Et', 'Kıyma', 'Tavuk Göğsü', 'Domates', 'Çilek'].forEach(n => { if (n !== primary.name && !alts.includes(n)) alts.push(n); });
+            }
+            primary.source = source;
+            primary.alternatives = alts.filter(n => n !== primary.name).slice(0, 4).map((n, i) => predictionFromFood(n, Math.max(30, primary.confidence - 18 - i * 6), source));
+            primary.features = feats ? { hash: feats.hash } : null;
+            return primary;
+        };
+
+        // Model yüklenirken beklemeyi 5 sn ile sınırla (erken renk analizine düşmeyi önlemek için yine de bekle)
+        // (mevcut akış 6 sn bekliyor; yükleme sürüyorsa en fazla 5 sn daha beklenir)
+
+        // ---------- v5.2.3 Kart içi ürün düzeltme ----------
+        let recognitionCorrectionOpen = false;
+        const _v52_recognitionCardHtml = recognitionCardHtml;
+        recognitionCardHtml = function (rec, opts) {
+            let html = _v52_recognitionCardHtml(rec, opts);
+            const datalist = '<datalist id="recognition-food-list">' + FOOD_NUTRITION_DB.map(f => '<option value="' + escapeHtml(f.name) + '"></option>').join('') + '</datalist>';
+            const cats = ['Sebze', 'Meyve', 'Et & Tavuk & Balık', 'Süt Ürünü', 'Unlu Mamul', 'Bakliyat & Tahıl', 'Diğer'];
+            const correction = '<div class="pt-1 border-t border-emerald-200/70">' +
+                '<button type="button" id="btn-recognition-correct" onclick="toggleRecognitionCorrection()" class="w-full py-2 px-3 rounded-xl bg-white border border-amber-300 hover:bg-amber-50 text-amber-900 text-xs font-bold flex items-center justify-center gap-2"><i class="fa-solid fa-pen-to-square"></i><span>Yanlış mı tanıdı? Ürünü Düzelt</span></button>' +
+                '<div id="recognition-correction" class="' + (recognitionCorrectionOpen ? '' : 'hidden ') + 'mt-2 space-y-2">' +
+                '<label for="recognition-correct-input" class="block text-[11px] font-bold text-slate-600">Doğru ürünü yazın veya listeden seçin:</label>' +
+                '<div class="flex gap-2"><input type="text" id="recognition-correct-input" list="recognition-food-list" autocomplete="off" placeholder="Örn: Dana Eti, Kıyma, Tavuk, Elma..." oninput="applyRecognitionCorrection(this.value, false)" onchange="applyRecognitionCorrection(this.value, true)" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-sage-300 bg-white text-sm">' +
+                '<button type="button" onclick="applyRecognitionCorrection((document.getElementById(\'recognition-correct-input\')||{}).value, true)" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Uygula</button></div>' +
+                datalist +
+                '<div class="flex flex-wrap gap-1.5">' + cats.map(c => '<button type="button" onclick="showCorrectionCategory(\'' + c.replace(/'/g, '') + '\')" class="px-2 py-1 rounded-lg bg-sage-100 hover:bg-sage-200 text-[11px] font-semibold text-slate-700">' + escapeHtml(c) + '</button>').join('') + '</div>' +
+                '<div id="recognition-correction-quick" class="flex flex-wrap gap-1.5"></div>' +
+                '<p id="recognition-correction-status" class="text-[11px] font-semibold text-emerald-700"></p>' +
+                '</div></div>';
+            return html + correction;
+        };
+
+        const _v52_renderRecognitionCard = renderRecognitionCard;
+        renderRecognitionCard = function (rec, opts) {
+            // Canlı taramada kullanıcı düzeltme yapıyorsa kartı yeniden çizme
+            if (opts && opts.live && recognitionCorrectionOpen) return;
+            const active = document.activeElement;
+            const typing = active && active.id === 'recognition-correct-input';
+            if (typing && opts && opts.live) return;
+            _v52_renderRecognitionCard(rec, opts);
+        };
+
+        function toggleRecognitionCorrection() {
+            recognitionCorrectionOpen = !recognitionCorrectionOpen;
+            const box = document.getElementById('recognition-correction');
+            if (box) box.classList.toggle('hidden', !recognitionCorrectionOpen);
+            if (recognitionCorrectionOpen) {
+                if (lastRecognition) lastRecognition.manualChoice = true;
+                const inp = document.getElementById('recognition-correct-input');
+                if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }
+            }
+        }
+        function showCorrectionCategory(cat) {
+            const box = document.getElementById('recognition-correction-quick');
+            if (!box) return;
+            box.innerHTML = FOOD_NUTRITION_DB.filter(f => f.category === cat).map(f =>
+                '<button type="button" onclick="applyRecognitionCorrection(\'' + escapeJsId(f.name) + '\', true)" class="px-2.5 py-1 rounded-full bg-white border border-sage-300 hover:border-emerald-400 text-[11px] font-bold text-slate-700">' + escapeHtml(f.name) + '</button>').join('');
+        }
+        function findFoodForCorrection(text) {
+            const q = ykNormalize(text).trim();
+            if (!q) return null;
+            const exact = FOOD_NUTRITION_DB.find(f => ykNormalize(f.name) === q);
+            if (exact) return exact;
+            // "dana eti", "tavuk", "kıyma" gibi
+            const byKey = findNutrition(text);
+            if (byKey && q.length >= 2) return byKey;
+            const starts = FOOD_NUTRITION_DB.find(f => ykNormalize(f.name).startsWith(q) || f.keys.some(k => k.startsWith(q)));
+            return starts || null;
+        }
+        function applyRecognitionCorrection(value, commit) {
+            const text = String(value || '').trim();
+            const status = document.getElementById('recognition-correction-status');
+            if (!text) { if (status) status.textContent = ''; return; }
+            if (!lastRecognition) return;
+            let food = findFoodForCorrection(text);
+            if (!food && !commit) { if (status) status.textContent = 'Listeden bir ürün seçin veya yazmaya devam edin.'; return; }
+            const prev = lastRecognition;
+            let rec;
+            if (food) {
+                rec = predictionFromFood(food.name, 100, 'manual');
+            } else {
+                // Veritabanında olmayan özel ürün adı
+                const cat = guessCategoryFromName(text) || 'Diğer';
+                const base = CATEGORY_NUTRITION[cat] || CATEGORY_NUTRITION['Diğer'];
+                rec = {
+                    name: text.slice(0, 60), category: cat, storage: 'Buzdolabı', shelfDays: defaultShelfLife(cat, 'Buzdolabı') || 4,
+                    kcalPer100g: base.kcalPer100g, unitGrams: base.unitGrams, unitLabel: 'porsiyon',
+                    kcalPerUnit: Math.round(base.kcalPer100g * base.unitGrams / 100), confidence: 100, source: 'manual'
+                };
+            }
+            rec.alternatives = [predictionFromFood(prev.name, prev.confidence, prev.source)].concat((prev.alternatives || []).filter(a => a.name !== rec.name && a.name !== prev.name)).slice(0, 4)
+                .map(a => a.name && foodByName(a.name) ? a : a);
+            rec.qty = prev.qty || 1;
+            rec.freshnessScore = prev.freshnessScore;
+            rec.live = prev.live;
+            rec.manualChoice = true;
+            rec.correctedFrom = prev.correctedFrom || prev.name;
+            if (!commit) {
+                // Yazarken kartı yeniden çizmeden sadece bilgileri güncelle (odak kaybolmasın)
+                lastRecognition = rec;
+                const title = document.getElementById('ai-recognition-title');
+                if (title) title.textContent = '✍️ Düzeltilmiş Ürün: ' + rec.name;
+                const btn = document.querySelector('#btn-recognition-add span');
+                if (btn) btn.textContent = 'Kilere At: ' + rec.name;
+                const info = title && title.nextElementSibling;
+                if (info) info.textContent = '~' + rec.kcalPer100g + ' kcal/100g • 1 ' + rec.unitLabel + ' ~' + rec.kcalPerUnit + ' kcal • ' + rec.storage + ' • ' + rec.shelfDays + ' gün';
+                const qtyEl = document.getElementById('recognition-qty');
+                if (qtyEl) qtyEl.textContent = rec.qty + ' ' + rec.unitLabel;
+                if (status) status.textContent = '✓ "' + rec.name + '" olarak güncellendi. Şimdi "Kilere At" düğmesine basabilirsiniz.';
+                syncRecognitionToDetected(rec);
+                return;
+            }
+            recognitionCorrectionOpen = false;
+            renderRecognitionCard(rec, { live: false });
+            const t = document.getElementById('ai-recognition-title');
+            if (t) t.textContent = '✍️ Düzeltilmiş Ürün: ' + rec.name;
+            syncRecognitionToDetected(rec);
+            showToast('Ürün "' + rec.name + '" olarak düzeltildi.', 'success');
+        }
+        const _v52_chooseRecognitionAlternative = chooseRecognitionAlternative;
+        chooseRecognitionAlternative = function (i) {
+            recognitionCorrectionOpen = false;
+            _v52_chooseRecognitionAlternative(i);
+            if (lastRecognition) lastRecognition.manualChoice = true;
+        };
+        const _v52_hideRecognitionCard = hideRecognitionCard;
+        hideRecognitionCard = function () { recognitionCorrectionOpen = false; return _v52_hideRecognitionCard(); };
+
+
+        // ---------- v5.2.4 1000+ tarif üretici ----------
+        function v52BuildRecipes() {
+            const out = [];
+            const seen = new Set(RECIPE_LIBRARY.map(r => ykNormalize(r.title)));
+            const nut = key => FOOD_NUTRITION_DB.find(f => f.keys.includes(key)) || findNutrition(key);
+            const add = (title, category, slot, prep, diff, keys, ingredients, steps, tip, portionFactor) => {
+                const k = ykNormalize(title);
+                if (seen.has(k)) return;
+                seen.add(k);
+                let kcal = 0, P = 0, C = 0, F = 0;
+                keys.forEach(key => { const f = nut(key); if (f) { const g = f.unitGrams * 0.7; kcal += f.kcalPer100g * g / 100; P += f.protein * g / 100; C += f.carbs * g / 100; F += f.fat * g / 100; } });
+                const pf = portionFactor || 1;
+                kcal = Math.max(80, Math.round(kcal * pf / 10) * 10 + 40);
+                out.push({
+                    id: 'gen-' + out.length, title, category, prepTime: prep, difficulty: diff,
+                    calories: kcal + ' kcal', kcal, protein: Math.round(P * pf), carbs: Math.round(C * pf), fat: Math.round(F * pf),
+                    matchKeywords: keys.slice(), ingredientsList: ingredients, steps, zeroWasteTip: tip, slot, library: true, generated: true
+                });
+            };
+            const V = [
+                ['domates', 'Domates', 'Domatesli'], ['biber', 'Biber', 'Biberli'], ['patlican', 'Patlıcan', 'Patlıcanlı'], ['kabak', 'Kabak', 'Kabaklı'],
+                ['ispanak', 'Ispanak', 'Ispanaklı'], ['brokoli', 'Brokoli', 'Brokolili'], ['karnabahar', 'Karnabahar', 'Karnabaharlı'], ['havuc', 'Havuç', 'Havuçlu'],
+                ['patates', 'Patates', 'Patatesli'], ['mantar', 'Mantar', 'Mantarlı'], ['fasulye', 'Taze Fasulye', 'Taze Fasulyeli'], ['bezelye', 'Bezelye', 'Bezelyeli'],
+                ['pirasa', 'Pırasa', 'Pırasalı'], ['kereviz', 'Kereviz', 'Kerevizli'], ['lahana', 'Lahana', 'Lahanalı'], ['misir', 'Mısır', 'Mısırlı']
+            ];
+            const PR = [
+                ['kiyma', 'Kıyma', 'Kıymalı'], ['dana', 'Dana Eti', 'Dana Etli'], ['kuzu', 'Kuzu Eti', 'Kuzu Etli'], ['tavuk', 'Tavuk', 'Tavuklu'],
+                ['hindi', 'Hindi', 'Hindili'], ['balik', 'Balık', 'Balıklı'], ['somon', 'Somon', 'Somonlu'], ['kofte', 'Köfte', 'Köfteli']
+            ];
+            const isFish = k => k === 'balik' || k === 'somon';
+            // 1) Et/Tavuk/Balık + sebze, 5 pişirme yöntemi (8 x 16 x 5 = 640)
+            PR.forEach(([pk, pn, padj]) => {
+                V.forEach(([vk, vn, vadj]) => {
+                    if (pk === 'kofte' && vk === 'marul') return;
+                    add(padj + ' ' + vn + ' Sote', 'Et & Protein', 'aksam', '30 Dk', 'Kolay', [pk, vk, 'sogan'],
+                        ['300 gr ' + pn.toLocaleLowerCase('tr-TR'), '2 adet ' + vn.toLocaleLowerCase('tr-TR'), '1 adet kuru soğan', '2 yk zeytinyağı, tuz, karabiber'],
+                        [pn + ' parçalarını yüksek ateşte mühürleyin.', 'Soğanı ve doğranmış ' + vn.toLocaleLowerCase('tr-TR') + ' ekleyip 8-10 dk soteleyin.', 'Baharatlayıp sıcak servis edin.'],
+                        'Son günündeki ' + pn.toLocaleLowerCase('tr-TR') + ' ve ' + vn.toLocaleLowerCase('tr-TR') + ' aynı tavada değerlendirilir.');
+                    add('Fırında ' + padj + ' ' + vn, 'Et & Protein', 'aksam', isFish(pk) ? '35 Dk' : '55 Dk', 'Kolay', [pk, vk, 'patates'].filter((x, i, a) => a.indexOf(x) === i),
+                        ['400 gr ' + pn.toLocaleLowerCase('tr-TR'), '2 adet ' + vn.toLocaleLowerCase('tr-TR'), '2 adet patates', 'zeytinyağı, kekik, tuz'],
+                        [vn + ' ve patatesleri iri doğrayıp tepsiye dizin.', pn + ' parçalarını baharatlayıp üzerine yerleştirin.', (isFish(pk) ? '200°C fırında 25 dk' : '190°C fırında 45 dk') + ' pişirin.'],
+                        'Fırın tepsisinde tek seferde hem protein hem sebze kurtarılır, bulaşık da azalır.');
+                    add(padj + ' ' + vn + ' Güveç', 'Et & Protein', 'aksam', '60 Dk', 'Orta', [pk, vk, 'domates', 'biber'].filter((x, i, a) => a.indexOf(x) === i),
+                        ['350 gr ' + pn.toLocaleLowerCase('tr-TR'), '2 adet ' + vn.toLocaleLowerCase('tr-TR'), '2 adet domates', '1 adet biber, 1 yk salça'],
+                        ['Malzemeleri iri doğrayıp güveç kabına kat kat dizin.', 'Salçalı sıcak suyu ekleyin.', '180°C fırında veya kısık ateşte 45-50 dk pişirin.'],
+                        'Güveç, kartlaşmış sebzeleri ve küçük et parçalarını yumuşatarak değerlendirmenin en iyi yoludur.');
+                    add(padj + ' ' + vn + ' Yemeği', 'Et & Protein', 'aksam', '45 Dk', 'Kolay', [pk, vk, 'sogan', 'salca'],
+                        ['300 gr ' + pn.toLocaleLowerCase('tr-TR'), '3 adet ' + vn.toLocaleLowerCase('tr-TR'), '1 adet kuru soğan', '1 yk salça'],
+                        ['Soğanı yağda kavurun, ' + pn.toLocaleLowerCase('tr-TR') + ' ekleyip suyunu çekene kadar pişirin.', vn + ' ve salçayı ekleyin.', 'Sıcak su ekleyip kısık ateşte yumuşayana kadar pişirin.'],
+                        'Tencere yemeği, buzdolabında bekleyen sebzeleri tek kapta değerlendirir.');
+                    add('Sebzeli ' + pn + ' Izgara Tabağı', 'Et & Protein', 'ogle', '30 Dk', 'Kolay', [pk, vk, 'zeytinyagi'],
+                        ['2 porsiyon ' + pn.toLocaleLowerCase('tr-TR'), '2 adet ' + vn.toLocaleLowerCase('tr-TR'), '1 yk zeytinyağı, limon'],
+                        [pn + ' ve ' + vn.toLocaleLowerCase('tr-TR') + ' dilimlerini zeytinyağıyla harmanlayın.', 'Izgara tavada veya fırın ızgarasında pişirin.', 'Limon sıkıp servis edin.'],
+                        'Izgara, hafif pörsümüş sebzelere yeniden lezzet kazandırır.');
+                });
+            });
+            // 2) Çorbalar: sebze x taban (16 x 4 = 64)
+            const BASES = [['mercimek', 'Kırmızı Mercimek'], ['yogurt', 'Yoğurtlu'], ['sehriye', 'Şehriyeli'], ['pirinc', 'Pirinçli']];
+            V.forEach(([vk, vn, vadj]) => {
+                add(vn + ' Çorbası', 'Sebze', 'ogle', '30 Dk', 'Kolay', [vk, 'sogan', 'havuc'].filter((x, i, a) => a.indexOf(x) === i),
+                    ['3 adet ' + vn.toLocaleLowerCase('tr-TR'), '1 adet kuru soğan', '1 adet havuç', '1 yk un, tereyağı'],
+                    ['Soğan ve havucu kavurun.', 'Doğranmış ' + vn.toLocaleLowerCase('tr-TR') + ' ve sıcak su ekleyip yumuşatın.', 'Blenderdan geçirip sıcak servis edin.'],
+                    'Yumuşamış veya şekli bozulmuş ' + vn.toLocaleLowerCase('tr-TR') + ' çorbada hiç fark edilmez.');
+                add('Kırmızı Mercimekli ' + vn + ' Çorbası', 'Bakliyat', 'ogle', '35 Dk', 'Kolay', [vk, 'mercimek', 'sogan'],
+                    ['2 adet ' + vn.toLocaleLowerCase('tr-TR'), '1 su bardağı kırmızı mercimek', '1 adet kuru soğan'],
+                    ['Mercimek ve sebzeleri tencereye alın.', 'Su ekleyip 25 dk pişirin.', 'Blenderdan geçirip nane ve pul biberle servis edin.'], 'Mercimek, sebze artıklarını doyurucu bir çorbaya dönüştürür.');
+                add('Yoğurtlu ' + vn + ' Çorbası', 'Süt Ürünü', 'ogle', '35 Dk', 'Orta', [vk, 'yogurt', 'pirinc'],
+                    ['2 adet ' + vn.toLocaleLowerCase('tr-TR'), '2 su bardağı yoğurt', '3 yk pirinç', '1 yumurta, nane'],
+                    [vn + ' ve pirinci haşlayın.', 'Yoğurt ve yumurtayı çırpıp yavaşça ekleyin.', 'Naneli tereyağıyla servis edin.'], 'Ekşimsi yoğurt çorbada kaynatılarak değerlendirilir.');
+                add('Şehriyeli ' + vn + ' Çorbası', 'Sebze', 'ogle', '25 Dk', 'Kolay', [vk, 'domates', 'sogan'].filter((x, i, a) => a.indexOf(x) === i),
+                    ['2 adet ' + vn.toLocaleLowerCase('tr-TR'), 'yarım su bardağı şehriye', '1 adet domates'],
+                    ['Sebzeleri kavurun.', 'Su ve şehriyeyi ekleyin.', 'Şehriye yumuşayınca servis edin.'], 'Az kalmış sebzeler şehriyeyle bir öğüne dönüşür.');
+            });
+            // 3) Pilav / makarna / bulgur (16 x 3 = 48)
+            V.forEach(([vk, vn, vadj]) => {
+                add(vadj + ' Pirinç Pilavı', 'Bakliyat', 'ogle', '30 Dk', 'Kolay', [vk, 'pirinc', 'tereyag'],
+                    ['1,5 su bardağı pirinç', '1 adet ' + vn.toLocaleLowerCase('tr-TR'), '1 yk tereyağı'],
+                    ['Pirinci yıkayıp ıslatın.', 'Doğranmış ' + vn.toLocaleLowerCase('tr-TR') + ' ile kavurun.', 'Sıcak su ekleyip demlendirin.'], 'Pilava eklenen sebze hem lezzet hem sıfır atık sağlar.');
+                add(vadj + ' Bulgur Pilavı', 'Bakliyat', 'ogle', '30 Dk', 'Kolay', [vk, 'bulgur', 'domates'].filter((x, i, a) => a.indexOf(x) === i),
+                    ['1,5 su bardağı bulgur', '1 adet ' + vn.toLocaleLowerCase('tr-TR'), '1 adet domates'],
+                    ['Sebzeleri yağda kavurun.', 'Bulguru ekleyin.', 'Sıcak suyla demlendirin.'], 'Bulgur pilavı buzdolabındaki sebze parçalarını değerlendirir.');
+                add(vadj + ' Makarna', 'Bakliyat', 'ogle', '25 Dk', 'Kolay', [vk, 'makarna', 'sarimsak'],
+                    ['250 gr makarna', '2 adet ' + vn.toLocaleLowerCase('tr-TR'), '2 diş sarımsak, zeytinyağı'],
+                    ['Makarnayı haşlayın.', vn + ' ve sarımsağı soteleyin.', 'Makarnayla karıştırıp servis edin.'], 'Artan makarna sebzelerle yeni bir öğün olur.');
+            });
+            // 4) Kahvaltılıklar: sebzeli yumurta / omlet (16 x 2), meyveli (12 x 4)
+            V.forEach(([vk, vn, vadj]) => {
+                add(vadj + ' Omlet', 'Et & Protein', 'kahvalti', '10 Dk', 'Çok Kolay', [vk, 'yumurta', 'kasar'],
+                    ['3 adet yumurta', '1 adet ' + vn.toLocaleLowerCase('tr-TR'), '2 yk rendelenmiş kaşar'],
+                    ['Yumurtaları çırpın.', 'Doğranmış ' + vn.toLocaleLowerCase('tr-TR') + ' ile tavaya dökün.', 'Kaşarı ekleyip katlayın.'], 'Kahvaltıda sebze artıklarını yumurtayla değerlendirin.');
+                add(vadj + ' Yumurta', 'Et & Protein', 'kahvalti', '15 Dk', 'Kolay', [vk, 'yumurta', 'sogan'],
+                    ['3 adet yumurta', '2 adet ' + vn.toLocaleLowerCase('tr-TR'), '1 adet kuru soğan'],
+                    ['Soğan ve ' + vn.toLocaleLowerCase('tr-TR') + ' kavurun.', 'Yumurtaları kırın.', 'Kapağı kapatıp pişirin.'], 'Pörsüyen sebzeler sahanda yumurtayla lezzetlenir.');
+            });
+            const FR = [['muz', 'Muz', 'Muzlu'], ['elma', 'Elma', 'Elmalı'], ['cilek', 'Çilek', 'Çilekli'], ['portakal', 'Portakal', 'Portakallı'], ['armut', 'Armut', 'Armutlu'], ['seftali', 'Şeftali', 'Şeftalili'], ['kayisi', 'Kayısı', 'Kayısılı'], ['erik', 'Erik', 'Erikli'], ['kiraz', 'Kiraz', 'Kirazlı'], ['incir', 'İncir', 'İncirli'], ['uzum', 'Üzüm', 'Üzümlü'], ['mandalina', 'Mandalina', 'Mandalinalı'], ['ayva', 'Ayva', 'Ayvalı'], ['nar', 'Nar', 'Narlı']];
+            FR.forEach(([fk, fn, fadj]) => {
+                add(fadj + ' Smoothie', 'Meyve', 'kahvalti', '5 Dk', 'Çok Kolay', [fk, 'sut', 'muz'].filter((x, i, a) => a.indexOf(x) === i),
+                    ['2 adet ' + fn.toLocaleLowerCase('tr-TR'), '1 su bardağı süt', '1 adet muz'],
+                    ['Meyveleri doğrayın.', 'Sütle blenderdan geçirin.', 'Soğuk servis edin.'], 'Olgunlaşmış ' + fn.toLocaleLowerCase('tr-TR') + ' smoothie için en tatlı halindedir.');
+                add(fadj + ' Yoğurt Kasesi', 'Süt Ürünü', 'kahvalti', '5 Dk', 'Çok Kolay', [fk, 'yogurt', 'yulaf'],
+                    ['1 adet ' + fn.toLocaleLowerCase('tr-TR'), '1 kase yoğurt', '3 yk yulaf, bal'],
+                    ['Meyveyi doğrayın.', 'Yoğurt ve yulafla kat kat dizin.', 'Balla servis edin.'], 'Yumuşayan meyveler yoğurtla değerlendirilir.');
+                add(fadj + ' Yulaflı Kek', 'Meyve', 'ogle', '40 Dk', 'Kolay', [fk, 'yumurta', 'yulaf', 'un'],
+                    ['2 adet ' + fn.toLocaleLowerCase('tr-TR'), '2 adet yumurta', '1 su bardağı yulaf', '1 su bardağı un'],
+                    ['Meyveyi ezin veya rendeleyin.', 'Yumurta, yulaf ve unla karıştırın.', '175°C fırında 30 dk pişirin.'], 'Kararmaya başlayan meyveler kekte doğal tatlandırıcı olur.');
+                add(fadj + ' Komposto', 'Meyve', 'ogle', '25 Dk', 'Çok Kolay', [fk, 'seker'],
+                    ['3 adet ' + fn.toLocaleLowerCase('tr-TR'), '4 yk şeker', '1 litre su'],
+                    ['Meyveleri doğrayıp suyla kaynatın.', 'Şekeri ekleyip 10 dk pişirin.', 'Soğuk servis edin.'], 'Berelenmiş meyvelerin sağlam kısımları kompostoda değerlendirilir.');
+                add(fadj + ' Sütlü Yulaf Lapası', 'Meyve', 'kahvalti', '15 Dk', 'Çok Kolay', [fk, 'sut', 'yulaf'],
+                    ['1 adet ' + fn.toLocaleLowerCase('tr-TR'), '1,5 su bardağı süt', '5 yk yulaf'],
+                    ['Yulafı sütle pişirin.', 'Meyveyi ekleyin.', 'Tarçınla servis edin.'], 'Olgun meyveler lapaya doğal tat verir.');
+            });
+            // 5) Bayat ekmek kurtarma
+            const BR = [['peynir', 'Beyaz Peynir', 'Peynirli'], ['kasar', 'Kaşar Peyniri', 'Kaşarlı'], ['yumurta', 'Yumurta', 'Yumurtalı'], ['domates', 'Domates', 'Domatesli'], ['ispanak', 'Ispanak', 'Ispanaklı'], ['mantar', 'Mantar', 'Mantarlı'], ['sucuk', 'Sucuk', 'Sucuklu'], ['sut', 'Süt', 'Sütlü'], ['kiyma', 'Kıyma', 'Kıymalı'], ['yogurt', 'Yoğurt', 'Yoğurtlu'], ['patates', 'Patates', 'Patatesli'], ['zeytin', 'Zeytin', 'Zeytinli']];
+            BR.forEach(([bk, bn, badj]) => {
+                add(badj + ' Bayat Ekmek Böreği', 'Ekmek', 'kahvalti', '35 Dk', 'Orta', ['ekmek', bk, 'yumurta', 'sut'].filter((x, i, a) => a.indexOf(x) === i),
+                    ['5 dilim bayat ekmek', '100 gr ' + bn.toLocaleLowerCase('tr-TR'), '2 adet yumurta', '1 su bardağı süt'],
+                    ['Ekmekleri sütle ıslatıp tepsiye dizin.', bn + ' ve yumurtalı harcı üzerine yayın.', '180°C fırında 25 dk pişirin.'], 'Bayat ekmek sütle yumuşar, börek gibi kabarır.');
+                add(badj + ' Bayat Ekmek Köftesi', 'Ekmek', 'ogle', '25 Dk', 'Kolay', ['ekmek', bk, 'yumurta'].filter((x, i, a) => a.indexOf(x) === i),
+                    ['4 dilim bayat ekmek', '80 gr ' + bn.toLocaleLowerCase('tr-TR'), '1 adet yumurta', 'maydanoz'],
+                    ['Ekmekleri ıslatıp ufalayın.', bn + ' ve yumurtayla yoğurun.', 'Köfte yapıp fırında pişirin.'], 'Bayat ekmek köftesi klasik bir sıfır atık tarifidir.');
+                add(badj + ' Ekmek Pizzası', 'Ekmek', 'ogle', '20 Dk', 'Çok Kolay', ['ekmek', bk, 'domates', 'kasar'].filter((x, i, a) => a.indexOf(x) === i),
+                    ['4 dilim bayat ekmek', '2 yk salça veya domates', bn, 'kaşar'],
+                    ['Ekmek dilimlerine salça sürün.', bn + ' ve kaşarı serpin.', '200°C fırında 10 dk pişirin.'], 'Bayat ekmek dilimleri mini pizza tabanı olur.');
+            });
+            add('Bayat Ekmekten Galeta Unu', 'Ekmek', 'ogle', '20 Dk', 'Kolay', ['ekmek'], ['bayat ekmek'], ['Ekmekleri kurutun.', 'Robottan geçirin.', 'Kızartma ve köftelerde kullanın.'], 'Kuruyan ekmek galeta ununa dönüşür.');
+            // 6) Yoğurtlu mezeler & mücverler
+            V.forEach(([vk, vn, vadj]) => {
+                if (['marul'].includes(vk)) return;
+                add('Yoğurtlu ' + vn + ' Mezesi', 'Süt Ürünü', 'ogle', '20 Dk', 'Kolay', [vk, 'yogurt', 'sarimsak'],
+                    ['2 adet ' + vn.toLocaleLowerCase('tr-TR'), '1 kase yoğurt', '1 diş sarımsak'],
+                    [vn + ' doğrayıp kavurun veya közleyin.', 'Sarımsaklı yoğurtla karıştırın.', 'Zeytinyağı gezdirip servis edin.'], 'Artan sebzeler yoğurtlu mezeye dönüşür.');
+                add(vadj + ' Mücver', 'Sebze', 'aksam', '30 Dk', 'Kolay', [vk, 'yumurta', 'un', 'peynir'],
+                    ['2 adet ' + vn.toLocaleLowerCase('tr-TR'), '2 adet yumurta', '4 yk un', 'beyaz peynir, yeşillik'],
+                    [vn + ' rendeleyin veya ince doğrayın.', 'Yumurta, un ve peynirle karıştırın.', 'Tavada veya fırında pişirin.'], 'Yumuşayan sebzeler mücverde değerlendirilir.');
+            });
+            // 7) Zeytinyağlılar ve salatalar
+            V.forEach(([vk, vn, vadj]) => {
+                add('Zeytinyağlı ' + vn, 'Sebze', 'aksam', '40 Dk', 'Kolay', [vk, 'sogan', 'havuc', 'zeytinyagi', 'pirinc'].filter((x, i, a) => a.indexOf(x) === i),
+                    ['4 adet ' + vn.toLocaleLowerCase('tr-TR'), '1 adet kuru soğan', '1 adet havuç', 'zeytinyağı, 2 yk pirinç'],
+                    ['Soğan ve havucu zeytinyağında kavurun.', vn + ' ve pirinci ekleyin.', 'Kısık ateşte pişirip soğuk servis edin.'], 'Zeytinyağlı tarifler kartlaşan sebzeleri yumuşatır.');
+                add(vadj + ' Mevsim Salatası', 'Sebze', 'ogle', '10 Dk', 'Çok Kolay', [vk, 'marul', 'limon', 'zeytinyagi'].filter((x, i, a) => a.indexOf(x) === i),
+                    ['1 adet ' + vn.toLocaleLowerCase('tr-TR'), 'yarım marul', 'limon, zeytinyağı'],
+                    ['Sebzeleri doğrayın.', 'Limon ve zeytinyağıyla harmanlayın.', 'Hemen servis edin.'], 'Hafif solmuş yeşillikler limonlu sosla canlanır.');
+                add('Nohutlu ' + vn + ' Salatası', 'Bakliyat', 'ogle', '15 Dk', 'Çok Kolay', [vk, 'nohut', 'limon'].filter((x, i, a) => a.indexOf(x) === i),
+                    ['1 su bardağı haşlanmış nohut', '1 adet ' + vn.toLocaleLowerCase('tr-TR'), 'limon, zeytinyağı'],
+                    ['Sebzeleri küp doğrayın.', 'Nohutla karıştırın.', 'Limonla tatlandırın.'], 'Haşlanmış nohut artıkları salatayla protein kazanır.');
+            });
+            // 8) Bakliyat yemekleri
+            [['mercimek', 'Mercimek'], ['nohut', 'Nohut'], ['kuru fasulye', 'Kuru Fasulye']].forEach(([bk, bn]) => {
+                V.forEach(([vk, vn, vadj]) => {
+                    add(vadj + ' ' + bn + ' Yemeği', 'Bakliyat', 'aksam', '50 Dk', 'Kolay', [bk, vk, 'sogan', 'salca'],
+                        ['1,5 su bardağı ' + bn.toLocaleLowerCase('tr-TR'), '2 adet ' + vn.toLocaleLowerCase('tr-TR'), '1 adet kuru soğan', 'salça'],
+                        ['Soğanı kavurun.', 'Bakliyat, ' + vn.toLocaleLowerCase('tr-TR') + ' ve salçayı ekleyin.', 'Yumuşayana kadar pişirin.'], 'Uzun ömürlü bakliyat, sebze artıklarını doyurucu yemeğe çevirir.');
+                });
+            });
+            // 9) Süt ürünlü fırınlar / graten
+            V.forEach(([vk, vn, vadj]) => {
+                add(vadj + ' Graten', 'Süt Ürünü', 'aksam', '40 Dk', 'Orta', [vk, 'sut', 'kasar', 'un'],
+                    ['3 adet ' + vn.toLocaleLowerCase('tr-TR'), '2 su bardağı süt', '1 yk un, kaşar'],
+                    [vn + ' haşlayıp fırın kabına dizin.', 'Süt ve unla beşamel hazırlayıp dökün.', 'Kaşarla 200°C fırında 20 dk pişirin.'], 'Sararan sebzeler beşamel altında değerlendirilir.');
+                add(vadj + ' Peynirli Börek Dolması', 'Süt Ürünü', 'kahvalti', '40 Dk', 'Orta', [vk, 'peynir', 'yumurta', 'yufka'],
+                    ['2 adet ' + vn.toLocaleLowerCase('tr-TR'), '150 gr beyaz peynir', '1 adet yumurta', '2 yufka'],
+                    [vn + ' doğrayıp peynirle karıştırın.', 'Yufkaya sarıp tepsiye dizin.', '180°C fırında 30 dk pişirin.'], 'Kuruyan yufka ve sebzeler börek içinde değerlendirilir.');
+            });
+            return out;
+        }
+
+        (function () {
+            const t0 = performance.now();
+            const gen = v52BuildRecipes();
+            gen.forEach(r => RECIPE_LIBRARY.push(r));
+            window.__recipeGenMs = performance.now() - t0;
+        })();
+
+
+        // ---------- v5.2.5 Ek tarifler: tüm kiler ürünlerini kapsayan kombinasyonlar ----------
+        function v52BuildMoreRecipes() {
+            const out = [];
+            const seen = new Set(RECIPE_LIBRARY.map(r => ykNormalize(r.title)));
+            const nut = key => FOOD_NUTRITION_DB.find(f => f.keys.includes(key)) || findNutrition(key);
+            const add = (title, category, slot, prep, diff, keys, ingredients, steps, tip) => {
+                const k = ykNormalize(title);
+                if (seen.has(k)) return;
+                seen.add(k);
+                let kcal = 0, P = 0, C = 0, F = 0;
+                keys.forEach(key => { const f = nut(key); if (f) { const g = f.unitGrams * 0.7; kcal += f.kcalPer100g * g / 100; P += f.protein * g / 100; C += f.carbs * g / 100; F += f.fat * g / 100; } });
+                out.push({
+                    id: 'gen2-' + out.length, title, category, prepTime: prep, difficulty: diff,
+                    calories: (Math.max(80, Math.round(kcal / 10) * 10 + 40)) + ' kcal', kcal: Math.max(80, Math.round(kcal / 10) * 10 + 40),
+                    protein: Math.round(P), carbs: Math.round(C), fat: Math.round(F),
+                    matchKeywords: keys.filter((x, i, a) => a.indexOf(x) === i), ingredientsList: ingredients, steps, zeroWasteTip: tip, slot, library: true, generated: true
+                });
+            };
+            const low = s => s.toLocaleLowerCase('tr-TR');
+            // Sebze + protein ızgara tabağı (sebze adı başlıkta)
+            const V = [['domates', 'Domates'], ['biber', 'Biber'], ['patlican', 'Patlıcan'], ['kabak', 'Kabak'], ['ispanak', 'Ispanak'], ['brokoli', 'Brokoli'], ['karnabahar', 'Karnabahar'], ['havuc', 'Havuç'], ['patates', 'Patates'], ['mantar', 'Mantar'], ['fasulye', 'Taze Fasulye'], ['bezelye', 'Bezelye'], ['pirasa', 'Pırasa'], ['kereviz', 'Kereviz'], ['lahana', 'Lahana'], ['misir', 'Mısır'], ['balkabagi', 'Bal Kabağı'], ['enginar', 'Enginar'], ['salatalik', 'Salatalık'], ['turp', 'Turp']];
+            const PR = [['kiyma', 'Kıyma'], ['dana', 'Dana Eti'], ['kuzu', 'Kuzu Eti'], ['tavuk', 'Tavuk'], ['hindi', 'Hindi'], ['balik', 'Balık'], ['somon', 'Somon'], ['kofte', 'Köfte']];
+            PR.forEach(([pk, pn]) => V.forEach(([vk, vn]) => {
+                add(pn + ' ve ' + vn + ' Izgara Tabağı', 'Et & Protein', 'ogle', '30 Dk', 'Kolay', [pk, vk, 'zeytinyagi'],
+                    ['2 porsiyon ' + low(pn), '2 adet ' + low(vn), '1 yk zeytinyağı, limon'],
+                    [pn + ' ve ' + low(vn) + ' dilimlerini zeytinyağıyla harmanlayın.', 'Izgara tavada veya fırında pişirin.', 'Limon sıkıp servis edin.'],
+                    'Son günündeki ' + low(pn) + ' ve ' + low(vn) + ' aynı ızgarada değerlendirilir.');
+            }));
+            // Meyveler: tüm meyveler için 12 tarif
+            const FR = [['muz', 'Muz', 'Muzlu'], ['elma', 'Elma', 'Elmalı'], ['cilek', 'Çilek', 'Çilekli'], ['portakal', 'Portakal', 'Portakallı'], ['armut', 'Armut', 'Armutlu'], ['seftali', 'Şeftali', 'Şeftalili'], ['kayisi', 'Kayısı', 'Kayısılı'], ['erik', 'Erik', 'Erikli'], ['kiraz', 'Kiraz', 'Kirazlı'], ['incir', 'İncir', 'İncirli'], ['uzum', 'Üzüm', 'Üzümlü'], ['mandalina', 'Mandalina', 'Mandalinalı'], ['nar', 'Nar', 'Narlı'], ['avokado', 'Avokado', 'Avokadolu'], ['ananas', 'Ananas', 'Ananaslı'], ['karpuz', 'Karpuz', 'Karpuzlu'], ['kavun', 'Kavun', 'Kavunlu'], ['kivi', 'Kivi', 'Kivili'], ['mango', 'Mango', 'Mangolu'], ['limon', 'Limon', 'Limonlu']];
+            FR.forEach(([fk, fn, fadj]) => {
+                const L = low(fn);
+                add(fadj + ' Meyve Salatası', 'Meyve', 'kahvalti', '10 Dk', 'Çok Kolay', [fk, 'bal', 'ceviz'], ['2 adet ' + L, '1 yk bal', '1 yk ceviz'], [fn + ' küp doğrayın.', 'Bal ve cevizle karıştırın.', 'Soğuk servis edin.'], 'Berelenmiş ' + L + ' parçalarının sağlam kısımları salatada değerlendirilir.');
+                add(fadj + ' Labneli Tost', 'Meyve', 'kahvalti', '10 Dk', 'Çok Kolay', [fk, 'labne', 'ekmek', 'bal'], ['2 dilim ekmek', '2 yk labne', '1 adet ' + L, 'bal'], ['Ekmekleri kızartın.', 'Labne sürüp ' + L + ' dilimlerini dizin.', 'Balla servis edin.'], 'Yumuşayan ' + L + ' labneli tostta tatlı bir kahvaltı olur.');
+                add(fadj + ' Krep', 'Meyve', 'kahvalti', '20 Dk', 'Kolay', [fk, 'sut', 'yumurta', 'un'], ['1 adet ' + L, '1 su bardağı süt', '1 adet yumurta', '1 su bardağı un'], ['Süt, yumurta ve unu çırpın.', 'İnce krepler pişirin.', 'Doğranmış ' + L + ' ile sarın.'], 'Olgun ' + L + ' krebin iç harcı olur.');
+                add(fk === 'muz' ? 'Muzlu Sütlü İçecek' : fadj + ' Süt', 'Meyve', 'kahvalti', '5 Dk', 'Çok Kolay', [fk, 'sut', 'bal'], ['1 adet ' + L, '1,5 su bardağı süt', '1 tk bal'], [fn + ' doğrayın.', 'Sütle blenderdan geçirin.', 'Soğuk için.'], 'Fazla olgunlaşan ' + L + ' içecekte değerlendirilir.');
+                add(fadj + ' Reçel', 'Meyve', 'ogle', '45 Dk', 'Orta', [fk, 'seker', 'limon'], ['500 gr ' + L, '2 su bardağı şeker', 'yarım limon'], [fn + ' doğrayıp şekerle bekletin.', 'Kısık ateşte kıvam alana kadar kaynatın.', 'Limon ekleyip kavanozlayın.'], 'Çok olan ' + L + ' reçele dönüşerek aylarca saklanır.');
+                add(fadj + ' Chia Puding', 'Meyve', 'kahvalti', '10 Dk', 'Çok Kolay', [fk, 'sut', 'yulaf'], ['1 adet ' + L, '1 su bardağı süt', '3 yk chia veya yulaf'], ['Süt ve chiayı karıştırıp buzdolabında bekletin.', fn + ' püresini ekleyin.', 'Soğuk servis edin.'], 'Yumuşamış ' + L + ' pudingde püre olarak kullanılır.');
+                add(fadj + ' Pankek', 'Meyve', 'kahvalti', '20 Dk', 'Kolay', [fk, 'yumurta', 'sut', 'un'], ['1 adet ' + L, '1 adet yumurta', '1 su bardağı süt', '1 su bardağı un'], [fn + ' ezin.', 'Hamurla karıştırın.', 'Tavada küçük pankekler pişirin.'], 'Kararmış ' + L + ' pankekte doğal şeker görevi görür.');
+                if (!['muz', 'elma', 'cilek', 'portakal', 'armut', 'seftali', 'kayisi', 'erik', 'kiraz', 'incir', 'uzum', 'mandalina', 'nar'].includes(fk)) {
+                    add(fadj + ' Smoothie', 'Meyve', 'kahvalti', '5 Dk', 'Çok Kolay', [fk, 'sut', 'muz'].filter((x, i, a) => a.indexOf(x) === i), ['2 adet ' + L, '1 su bardağı süt', '1 adet muz'], ['Meyveleri doğrayın.', 'Sütle blenderdan geçirin.', 'Soğuk servis edin.'], 'Olgunlaşmış ' + L + ' smoothie için idealdir.');
+                    add(fadj + ' Yoğurt Kasesi', 'Süt Ürünü', 'kahvalti', '5 Dk', 'Çok Kolay', [fk, 'yogurt', 'yulaf'], ['1 adet ' + L, '1 kase yoğurt', '3 yk yulaf'], [fn + ' doğrayın.', 'Yoğurt ve yulafla kat kat dizin.', 'Servis edin.'], 'Yumuşayan ' + L + ' yoğurtla değerlendirilir.');
+                    add(fadj + ' Yulaflı Kek', 'Meyve', 'ogle', '40 Dk', 'Kolay', [fk, 'yumurta', 'yulaf', 'un'], ['2 adet ' + L, '2 adet yumurta', '1 su bardağı yulaf', '1 su bardağı un'], [fn + ' ezin.', 'Diğer malzemelerle karıştırın.', '175°C fırında 30 dk pişirin.'], 'Olgun ' + L + ' kekte değerlendirilir.');
+                    add(fadj + ' Komposto', 'Meyve', 'ogle', '25 Dk', 'Çok Kolay', [fk, 'seker'], ['3 adet ' + L, '4 yk şeker', '1 litre su'], [fn + ' doğrayıp kaynatın.', 'Şeker ekleyin.', 'Soğuk servis edin.'], 'Berelenmiş ' + L + ' kompostoda değerlendirilir.');
+                    add(fadj + ' Sütlü Yulaf Lapası', 'Meyve', 'kahvalti', '15 Dk', 'Çok Kolay', [fk, 'sut', 'yulaf'], ['1 adet ' + L, '1,5 su bardağı süt', '5 yk yulaf'], ['Yulafı sütle pişirin.', fn + ' ekleyin.', 'Servis edin.'], 'Olgun ' + L + ' lapaya tat verir.');
+                }
+            });
+            // Salatalık, turp, avokado, marul salataları
+            [['salatalik', 'Salatalık', 'Salatalıklı'], ['turp', 'Turp', 'Turplu'], ['avokado', 'Avokado', 'Avokadolu'], ['marul', 'Marul', 'Marullu'], ['domates', 'Domates', 'Domatesli'], ['havuc', 'Havuç', 'Havuçlu'], ['biber', 'Biber', 'Biberli'], ['lahana', 'Lahana', 'Lahanalı']].forEach(([vk, vn, vadj]) => {
+                const L = low(vn);
+                add(vadj + ' Cacık', 'Süt Ürünü', 'ogle', '10 Dk', 'Çok Kolay', [vk, 'yogurt', 'sarimsak'], ['2 adet ' + L, '2 su bardağı yoğurt', '1 diş sarımsak'], [fn0(vn) + ' rendeleyin.', 'Sarımsaklı yoğurtla karıştırın.', 'Nane ve zeytinyağıyla servis edin.'], 'Yumuşayan ' + L + ' cacıkta değerlendirilir.');
+                add(vadj + ' Yoğurtlu Salata', 'Süt Ürünü', 'ogle', '10 Dk', 'Çok Kolay', [vk, 'yogurt', 'zeytinyagi'], ['2 adet ' + L, '1 kase yoğurt', 'zeytinyağı'], [vn + ' doğrayın.', 'Yoğurtla karıştırın.', 'Servis edin.'], 'Artan ' + L + ' yoğurtlu salatada kullanılır.');
+                add(vadj + ' Sandviç', 'Ekmek', 'ogle', '10 Dk', 'Çok Kolay', [vk, 'ekmek', 'kasar', 'marul'].filter((x, i, a) => a.indexOf(x) === i), ['2 dilim ekmek', '1 adet ' + L, 'kaşar, marul'], ['Ekmeğe malzemeleri dizin.', 'Kapatıp servis edin.'].concat(['Afiyet olsun.']), 'Bayatlamaya başlayan ekmek ve ' + L + ' sandviçte buluşur.');
+                add(vadj + ' Ayran Çorbası (Soğuk)', 'Süt Ürünü', 'ogle', '10 Dk', 'Çok Kolay', [vk, 'ayran', 'yogurt'], ['1 adet ' + L, '2 su bardağı ayran', '3 yk yoğurt'], [vn + ' küçük doğrayın.', 'Ayran ve yoğurtla karıştırın.', 'Buz gibi servis edin.'], 'Artan ayran soğuk çorbada değerlendirilir.');
+                add(vadj + ' Kremalı Salata Sosu', 'Sebze', 'ogle', '10 Dk', 'Çok Kolay', [vk, 'krema', 'limon', 'marul'], ['1 adet ' + L, '3 yk krema', 'limon, marul'], ['Sosu hazırlayın.', 'Sebzelerle harmanlayın.', 'Servis edin.'], 'Açılmış krema salata sosunda değerlendirilir.');
+                add(vadj + ' Turşulu Salata', 'Sebze', 'ogle', '10 Dk', 'Çok Kolay', [vk, 'tursu', 'zeytinyagi', 'limon'], ['1 adet ' + L, '4 adet turşu', 'zeytinyağı, limon'], ['Sebzeleri doğrayın.', 'Doğranmış turşuyla karıştırın.', 'Servis edin.'], 'Kavanozda kalan turşu salataya lezzet katar.');
+            });
+            function fn0(x) { return x; }
+            // Şarküteri: sucuk, sosis/salam
+            [['sucuk', 'Sucuk', 'Sucuklu'], ['sosis', 'Sosis', 'Sosisli']].forEach(([sk, sn, sadj]) => {
+                const L = low(sn);
+                [['yumurta', 'Yumurta', 'Yumurtalı'], ['patates', 'Patates', 'Patatesli'], ['biber', 'Biber', 'Biberli'], ['domates', 'Domates', 'Domatesli'], ['mantar', 'Mantar', 'Mantarlı'], ['kasar', 'Kaşar', 'Kaşarlı']].forEach(([ok, on, oadj]) => {
+                    add(sadj + ' ' + oadj + ' Sahan', 'Et & Protein', 'kahvalti', '15 Dk', 'Çok Kolay', [sk, ok, 'tereyag'], ['100 gr ' + L, '2 adet ' + low(on), '1 tk tereyağı'], [sn + ' dilimlerini tavada çevirin.', on + ' ekleyin.', 'Sıcak servis edin.'], 'Açılmış pakette kalan ' + L + ' kahvaltıda değerlendirilir.');
+                });
+                add(sadj + ' Makarna', 'Bakliyat', 'ogle', '25 Dk', 'Kolay', [sk, 'makarna', 'domates', 'salca'], ['250 gr makarna', '100 gr ' + L, '1 adet domates, salça'], ['Makarnayı haşlayın.', sn + ' ve domatesi soteleyin.', 'Karıştırıp servis edin.'], 'Kalan ' + L + ' makarnayla doyurucu olur.');
+                add(sadj + ' Tost', 'Ekmek', 'kahvalti', '10 Dk', 'Çok Kolay', [sk, 'ekmek', 'kasar'], ['2 dilim ekmek', '50 gr ' + L, 'kaşar'], ['Ekmeğin arasına malzemeleri koyun.', 'Tost makinesinde kızartın.', 'Sıcak servis edin.'], 'Bayat ekmek ve ' + L + ' tost olur.');
+                add(sadj + ' Fırın Patates', 'Et & Protein', 'aksam', '45 Dk', 'Kolay', [sk, 'patates', 'biber'], ['3 adet patates', '100 gr ' + L, '1 adet biber'], ['Patatesleri dilimleyin.', sn + ' ile tepsiye dizin.', '200°C fırında 35 dk pişirin.'], 'Filizlenmemiş ama bekleyen patatesler ' + L + ' ile değerlendirilir.');
+                add(sadj + ' Pilav', 'Bakliyat', 'ogle', '30 Dk', 'Kolay', [sk, 'pirinc', 'tereyag'], ['1,5 su bardağı pirinç', '80 gr ' + L, 'tereyağı'], [sn + ' kavurun.', 'Pirinci ekleyip kavurun.', 'Suyla demlendirin.'], 'Kalan ' + L + ' pilava katılır.');
+                add(sadj + ' Lavaş Dürüm', 'Ekmek', 'ogle', '15 Dk', 'Çok Kolay', [sk, 'ekmek', 'marul', 'domates'], ['2 lavaş', '80 gr ' + L, 'marul, domates'], [sn + ' pişirin.', 'Lavaşa sebzelerle sarın.', 'Servis edin.'], 'Kuruyan lavaş hafif ısıtılıp dürüm olur.');
+                add(sadj + ' Omlet Dürüm', 'Et & Protein', 'kahvalti', '15 Dk', 'Kolay', [sk, 'yumurta', 'ekmek'], ['2 adet yumurta', '60 gr ' + L, '1 lavaş'], ['Yumurtayı ' + L + ' ile pişirin.', 'Lavaşa sarın.', 'Servis edin.'], 'Son kullanma tarihi yaklaşan ' + L + ' omletle değerlendirilir.');
+            });
+            // Süt ürünleri: ayran, krema, labne, tereyağı, peynir
+            add('Ayran Aşı Çorbası', 'Süt Ürünü', 'ogle', '35 Dk', 'Orta', ['ayran', 'yogurt', 'bulgur', 'nohut'], ['3 su bardağı ayran', 'yarım su bardağı bulgur', 'yarım su bardağı nohut'], ['Bulgur ve nohutu haşlayın.', 'Ayranı yavaşça ekleyip karıştırarak pişirin.', 'Naneli yağla servis edin.'], 'Ekşiyen yoğurt ayran yapılıp çorbada değerlendirilir.');
+            add('Ayranlı Soğuk Çorba', 'Süt Ürünü', 'ogle', '10 Dk', 'Çok Kolay', ['ayran', 'salatalik', 'yogurt'], ['2 su bardağı ayran', '1 adet salatalık', 'yoğurt'], ['Salatalığı doğrayın.', 'Ayranla karıştırın.', 'Soğuk servis edin.'], 'Artan ayran soğuk çorba olur.');
+            add('Ayranlı Ispanaklı Yoğurt Çorbası', 'Süt Ürünü', 'ogle', '15 Dk', 'Kolay', ['ayran', 'ispanak', 'pirinc'], ['2 su bardağı ayran', '1 bağ ıspanak', '3 yk pirinç'], ['Ispanağı pirinçle haşlayın.', 'Ayranı ekleyin.', 'Servis edin.'], 'Solan ıspanak ve ayran birlikte değerlendirilir.');
+            add('Nane ve Ayran ile Soğuk Yayla Kasesi', 'Süt Ürünü', 'ogle', '10 Dk', 'Çok Kolay', ['ayran', 'yogurt', 'bulgur'], ['2 su bardağı ayran', 'yoğurt', '3 yk haşlanmış bulgur'], ['Malzemeleri karıştırın.', 'Nane ekleyin.', 'Soğuk servis edin.'], 'Artan ayran değerlendirilir.');
+            add('Kremalı Mantar Çorbası', 'Süt Ürünü', 'ogle', '30 Dk', 'Kolay', ['krema', 'mantar', 'sogan'], ['200 ml krema', '300 gr mantar', '1 adet soğan'], ['Mantar ve soğanı kavurun.', 'Su ekleyip pişirin, blenderdan geçirin.', 'Kremayı ekleyin.'], 'Açılmış krema ve kararan mantarlar çorbada değerlendirilir.');
+            add('Kremalı Tavuk Sote', 'Et & Protein', 'aksam', '35 Dk', 'Kolay', ['krema', 'tavuk', 'mantar'], ['400 gr tavuk', '150 ml krema', '200 gr mantar'], ['Tavuğu soteleyin.', 'Mantarı ekleyin.', 'Kremayla kısık ateşte pişirin.'], 'Kalan krema tavukla değerlendirilir.');
+            add('Kremalı Somon Makarna', 'Et & Protein', 'aksam', '30 Dk', 'Orta', ['krema', 'somon', 'makarna'], ['250 gr makarna', '200 gr somon', '150 ml krema'], ['Makarnayı haşlayın.', 'Somonu pişirin.', 'Krema ile buluşturun.'], 'Kalan krema makarna sosu olur.');
+            add('Kremalı Ispanak', 'Süt Ürünü', 'aksam', '25 Dk', 'Kolay', ['krema', 'ispanak', 'sarimsak'], ['1 bağ ıspanak', '100 ml krema', '2 diş sarımsak'], ['Ispanağı sarımsakla soteleyin.', 'Kremayı ekleyin.', 'Servis edin.'], 'Solmuş ıspanak kremayla değerlendirilir.');
+            add('Kremalı Bal Kabağı Çorbası', 'Sebze', 'ogle', '35 Dk', 'Kolay', ['krema', 'balkabagi', 'sogan'], ['400 gr bal kabağı', '100 ml krema', '1 soğan'], ['Kabağı haşlayın.', 'Blenderdan geçirin.', 'Krema ekleyin.'], 'Kesilmiş bal kabağı çorbada değerlendirilir.');
+            add('Kremalı Patates Püresi', 'Sebze', 'aksam', '30 Dk', 'Kolay', ['krema', 'patates', 'tereyag'], ['4 adet patates', '50 ml krema', 'tereyağı'], ['Patatesleri haşlayın.', 'Krema ve tereyağıyla ezin.', 'Servis edin.'], 'Kalan krema püreye kıvam verir.');
+            add('Kremalı Karnabahar Graten', 'Süt Ürünü', 'aksam', '40 Dk', 'Orta', ['krema', 'karnabahar', 'kasar'], ['1 karnabahar', '150 ml krema', 'kaşar'], ['Karnabaharı haşlayın.', 'Krema ile fırın kabına alın.', 'Kaşarla kızartın.'], 'Kalan krema graten sosu olur.');
+            add('Kremalı Muzlu Tatlı', 'Meyve', 'ogle', '15 Dk', 'Kolay', ['krema', 'muz', 'seker'], ['200 ml krema', '2 adet muz', '2 yk şeker'], ['Kremayı çırpın.', 'Muz dilimleriyle kat kat dizin.', 'Soğuk servis edin.'], 'Olgun muz ve krema tatlıya dönüşür.');
+            [['labne', 'Labne', 'Labneli']].forEach(([lk, ln, ladj]) => {
+                add('Labneli Kahvaltı Tabağı', 'Süt Ürünü', 'kahvalti', '5 Dk', 'Çok Kolay', ['labne', 'zeytin', 'domates', 'ekmek'], ['3 yk labne', 'zeytin', 'domates', 'ekmek'], ['Labneyi tabağa alın.', 'Zeytin ve domatesle süsleyin.', 'Ekmekle servis edin.'], 'Açılmış labne kahvaltıda değerlendirilir.');
+                add('Labneli Poğaça', 'Unlu Mamul', 'kahvalti', '40 Dk', 'Orta', ['labne', 'un', 'yumurta', 'tereyag'], ['4 yk labne', '2 su bardağı un', '1 yumurta', 'tereyağı'], ['Hamuru yoğurun.', 'Labne doldurup şekil verin.', '180°C fırında 25 dk pişirin.'], 'Kalan labne poğaça iç harcı olur.');
+                add('Labneli Havuçlu Meze', 'Süt Ürünü', 'ogle', '15 Dk', 'Kolay', ['labne', 'havuc', 'sarimsak'], ['4 yk labne', '2 adet havuç', 'sarımsak'], ['Havucu rendeleyip kavurun.', 'Labneyle karıştırın.', 'Servis edin.'], 'Yumuşayan havuç labneyle değerlendirilir.');
+                add('Labneli Ispanaklı Börek', 'Süt Ürünü', 'ogle', '40 Dk', 'Orta', ['labne', 'ispanak', 'yufka'], ['4 yk labne', '1 bağ ıspanak', 'yufka'], ['Ispanağı labneyle karıştırın.', 'Yufkaya sarıp dizin.', 'Fırında pişirin.'], 'Solan ıspanak ve labne börek olur.');
+                add('Labneli Çilekli Tatlı', 'Meyve', 'ogle', '10 Dk', 'Çok Kolay', ['labne', 'cilek', 'bal'], ['4 yk labne', '6 adet çilek', 'bal'], ['Labneyi kaseye alın.', 'Çilekleri dizin.', 'Balla servis edin.'], 'Yumuşayan çilekler labneyle değerlendirilir.');
+                add('Labneli Muzlu Kase', 'Meyve', 'kahvalti', '5 Dk', 'Çok Kolay', ['labne', 'muz', 'yulaf'], ['4 yk labne', '1 muz', 'yulaf'], ['Labneyi kaseye alın.', 'Muz ve yulaf ekleyin.', 'Servis edin.'], 'Olgun muz labneyle değerlendirilir.');
+                add('Labneli Avokado Ezmesi', 'Meyve', 'kahvalti', '10 Dk', 'Çok Kolay', ['labne', 'avokado', 'limon', 'ekmek'], ['3 yk labne', '1 avokado', 'limon, ekmek'], ['Avokadoyu ezin.', 'Labne ve limonla karıştırın.', 'Ekmeğe sürün.'], 'Olgun avokado labneyle değerlendirilir.');
+                add('Labneli Biber Mezesi', 'Süt Ürünü', 'ogle', '20 Dk', 'Kolay', ['labne', 'biber', 'sarimsak'], ['4 yk labne', '3 adet biber', 'sarımsak'], ['Biberleri közleyin.', 'Labneyle karıştırın.', 'Servis edin.'], 'Buruşmuş biberler közlenip değerlendirilir.');
+            });
+            // Ekmek ürünleri: simit, poğaça/börek
+            [['simit', 'Simit', 'Simit'], ['pogaca', 'Poğaça', 'Poğaça']].forEach(([bk, bn]) => {
+                const L = low(bn);
+                add('Bayat ' + bn + ' Kızartması (Yumurtalı)', 'Ekmek', 'kahvalti', '10 Dk', 'Çok Kolay', [bk, 'yumurta', 'sut'], ['2 adet bayat ' + L, '2 yumurta', 'yarım su bardağı süt'], [bn + ' dilimlerini sütlü yumurtaya batırın.', 'Tavada kızartın.', 'Sıcak servis edin.'], 'Bayat ' + L + ' yumurtalı kızartmayla yeniden yumuşar.');
+                add('Bayat ' + bn + ' ile Peynirli Fırın', 'Ekmek', 'kahvalti', '25 Dk', 'Kolay', [bk, 'peynir', 'sut', 'yumurta'], ['2 adet bayat ' + L, '100 gr peynir', 'süt, yumurta'], [bn + ' parçalarını tepsiye dizin.', 'Sütlü yumurta ve peyniri ekleyin.', 'Fırında pişirin.'], 'Bayat ' + L + ' fırında değerlendirilir.');
+                add(bn + ' Cipsi', 'Ekmek', 'ogle', '20 Dk', 'Kolay', [bk, 'zeytinyagi'], ['2 adet bayat ' + L, 'zeytinyağı, kekik'], [bn + ' ince dilimleyin.', 'Yağ ve kekikle harmanlayın.', 'Fırında kıtırlaştırın.'], 'Kuruyan ' + L + ' çıtır atıştırmalık olur.');
+                add(bn + ' Galeta Unu Köftesi', 'Ekmek', 'ogle', '30 Dk', 'Kolay', [bk, 'kiyma', 'sogan'], ['2 adet bayat ' + L, '300 gr kıyma', 'soğan'], [bn + ' kurutup ufalayın.', 'Kıyma ile yoğurun.', 'Köfte yapıp pişirin.'], 'Bayat ' + L + ' galeta unu yerine geçer.');
+                add(bn + ' Tatlısı (Sütlü Şerbetli)', 'Ekmek', 'ogle', '30 Dk', 'Kolay', [bk, 'sut', 'seker'], ['2 adet bayat ' + L, '2 su bardağı süt', 'şeker'], ['Sütü şekerle ısıtın.', bn + ' üzerine dökün.', 'Fırında 15 dk pişirin.'], 'Bayat ' + L + ' sütlü tatlıya dönüşür.');
+                add(bn + ' ile Domates Çorbası Krutonu', 'Ekmek', 'ogle', '25 Dk', 'Kolay', [bk, 'domates', 'sarimsak'], ['1 adet bayat ' + L, '4 domates', 'sarımsak'], ['Domates çorbasını pişirin.', bn + ' küplerini fırında kıtırlaştırın.', 'Üzerine serpin.'], 'Bayat ' + L + ' kruton olur.');
+                add(bn + ' Salatası (Fattuş Usulü)', 'Ekmek', 'ogle', '15 Dk', 'Kolay', [bk, 'domates', 'salatalik', 'marul'], ['1 adet bayat ' + L, 'domates, salatalık, marul'], [bn + ' kızartın.', 'Sebzelerle karıştırın.', 'Limonlu sosla servis edin.'], 'Bayat ' + L + ' salatada değerlendirilir.');
+                add(bn + ' Ekmek Pudingi', 'Ekmek', 'ogle', '40 Dk', 'Kolay', [bk, 'sut', 'yumurta', 'seker'], ['2 adet bayat ' + L, '2 su bardağı süt', '2 yumurta, şeker'], [bn + ' parçalayın.', 'Sütlü karışımla ıslatın.', 'Fırında pişirin.'], 'Bayat ' + L + ' puding olur.');
+                add(bn + ' Menemen Yanı Kıtırları', 'Ekmek', 'kahvalti', '15 Dk', 'Çok Kolay', [bk, 'domates', 'biber', 'yumurta'], ['1 adet bayat ' + L, 'domates, biber, yumurta'], ['Menemen hazırlayın.', bn + ' küplerini kızartın.', 'Birlikte servis edin.'], 'Bayat ' + L + ' menemen yanında değerlendirilir.');
+                add(bn + ' Köftesi (Sebzeli)', 'Ekmek', 'ogle', '30 Dk', 'Kolay', [bk, 'patates', 'havuc', 'yumurta'], ['2 adet bayat ' + L, 'patates, havuç, yumurta'], ['Sebzeleri haşlayın.', 'Ufalmış ' + L + ' ile yoğurun.', 'Fırında pişirin.'], 'Bayat ' + L + ' sebze köftesinde bağlayıcı olur.');
+            });
+            // Diğer kiler ürünleri
+            const OTHER = [
+                ['Ayçiçek Yağında Kızarmış Sebze Tabağı', 'Sebze', 'aksam', ['aycicek yagi', 'patlican', 'biber', 'kabak']],
+                ['Ayçiçek Yağı ile Patates Kızartması (Fırın)', 'Sebze', 'ogle', ['aycicek yagi', 'patates']],
+                ['Ayçiçek Yağlı Karnabahar Kızartması', 'Sebze', 'ogle', ['aycicek yagi', 'karnabahar', 'yumurta', 'un']],
+                ['Zeytinli Kaşarlı Ekmek Dilimleri', 'Ekmek', 'kahvalti', ['zeytin', 'ekmek', 'kasar']],
+                ['Zeytinli Domates Salatası', 'Sebze', 'ogle', ['zeytin', 'domates', 'salatalik']],
+                ['Zeytinli Makarna', 'Bakliyat', 'ogle', ['zeytin', 'makarna', 'domates']],
+                ['Zeytin Ezmeli Tost', 'Ekmek', 'kahvalti', ['zeytin', 'ekmek', 'kasar']],
+                ['Zeytinli Poğaça', 'Unlu Mamul', 'kahvalti', ['zeytin', 'un', 'yogurt']],
+                ['Zeytinli Yumurta', 'Et & Protein', 'kahvalti', ['zeytin', 'yumurta', 'domates']],
+                ['Ballı Yoğurt ve Ceviz', 'Süt Ürünü', 'kahvalti', ['bal', 'yogurt', 'ceviz']],
+                ['Ballı Muzlu Tost', 'Meyve', 'kahvalti', ['bal', 'muz', 'ekmek']],
+                ['Ballı Yulaflı Kurabiye', 'Bakliyat', 'ogle', ['bal', 'yulaf', 'un', 'tereyag']],
+                ['Ballı Süt', 'Süt Ürünü', 'kahvalti', ['bal', 'sut']],
+                ['Ballı Tahinli Ekmek', 'Ekmek', 'kahvalti', ['bal', 'pekmez', 'ekmek']],
+                ['Ballı Elma Dilimleri', 'Meyve', 'ogle', ['bal', 'elma', 'ceviz']],
+                ['Reçelli Tereyağlı Ekmek', 'Ekmek', 'kahvalti', ['recel', 'ekmek', 'tereyag']],
+                ['Reçelli Yoğurt Kasesi', 'Süt Ürünü', 'kahvalti', ['recel', 'yogurt', 'yulaf']],
+                ['Reçelli Kurabiye', 'Unlu Mamul', 'ogle', ['recel', 'un', 'tereyag', 'yumurta']],
+                ['Reçelli Krep', 'Unlu Mamul', 'kahvalti', ['recel', 'sut', 'un', 'yumurta']],
+                ['Reçelli Pankek', 'Unlu Mamul', 'kahvalti', ['recel', 'sut', 'un', 'yumurta']],
+                ['Cevizli Havuçlu Kek', 'Unlu Mamul', 'ogle', ['ceviz', 'havuc', 'un', 'yumurta']],
+                ['Cevizli Erişte', 'Bakliyat', 'ogle', ['ceviz', 'makarna', 'yogurt']],
+                ['Cevizli Kabak Tatlısı', 'Sebze', 'ogle', ['ceviz', 'balkabagi', 'seker']],
+                ['Kuruyemişli Yulaf Bar', 'Bakliyat', 'ogle', ['findik', 'yulaf', 'bal', 'muz']],
+                ['Kuruyemişli Meyve Salatası', 'Meyve', 'kahvalti', ['findik', 'elma', 'muz', 'yogurt']],
+                ['Kuruyemişli Pilav', 'Bakliyat', 'ogle', ['findik', 'pirinc', 'tereyag']],
+                ['Kuruyemişli Kek', 'Unlu Mamul', 'ogle', ['findik', 'un', 'yumurta', 'sut']],
+                ['Kuruyemişli Yoğurt', 'Süt Ürünü', 'kahvalti', ['findik', 'yogurt', 'bal']],
+                ['Turşulu Patates Salatası', 'Sebze', 'ogle', ['tursu', 'patates', 'yogurt']],
+                ['Turşulu Sandviç', 'Ekmek', 'ogle', ['tursu', 'ekmek', 'kasar']],
+                ['Turşulu Makarna Salatası', 'Bakliyat', 'ogle', ['tursu', 'makarna', 'misir']],
+                ['Turşulu Bulgur Salatası', 'Bakliyat', 'ogle', ['tursu', 'bulgur', 'domates']],
+                ['Çikolatalı Muz', 'Meyve', 'ogle', ['cikolata', 'muz']],
+                ['Çikolatalı Süt', 'Süt Ürünü', 'kahvalti', ['cikolata', 'sut']],
+                ['Çikolatalı Yulaf Kurabiyesi', 'Bakliyat', 'ogle', ['cikolata', 'yulaf', 'un', 'tereyag']],
+                ['Çikolatalı Ekmek Pudingi', 'Ekmek', 'ogle', ['cikolata', 'ekmek', 'sut', 'yumurta']],
+                ['Çikolatalı Armut', 'Meyve', 'ogle', ['cikolata', 'armut', 'krema']],
+                ['Çikolatalı Pankek', 'Unlu Mamul', 'kahvalti', ['cikolata', 'sut', 'un', 'yumurta']],
+                ['Pekmezli Tahinli Kahvaltı', 'Diğer', 'kahvalti', ['pekmez', 'ekmek', 'tereyag']],
+                ['Pekmezli Yoğurt', 'Süt Ürünü', 'kahvalti', ['pekmez', 'yogurt']],
+                ['Tahinli Kabak Mezesi', 'Sebze', 'ogle', ['pekmez', 'kabak', 'sarimsak', 'yogurt']],
+                ['Pekmezli Süt', 'Süt Ürünü', 'kahvalti', ['pekmez', 'sut']],
+                ['Tahinli Kurabiye', 'Unlu Mamul', 'ogle', ['pekmez', 'un', 'tereyag', 'seker']],
+                ['Pekmezli Yulaf Lapası', 'Bakliyat', 'kahvalti', ['pekmez', 'yulaf', 'sut']],
+                ['Tereyağlı Yumurtalı Ekmek', 'Ekmek', 'kahvalti', ['tereyag', 'yumurta', 'ekmek']],
+                ['Tereyağlı Mantar Sote', 'Sebze', 'ogle', ['tereyag', 'mantar', 'sarimsak']],
+                ['Limonlu Mercimek Çorbası', 'Bakliyat', 'ogle', ['limon', 'mercimek', 'sogan']],
+                ['Limonlu Zeytinyağlı Enginar', 'Sebze', 'aksam', ['limon', 'enginar', 'havuc', 'patates', 'zeytinyagi']],
+                ['Enginarlı Bezelye Yemeği', 'Sebze', 'aksam', ['enginar', 'bezelye', 'havuc', 'sogan']],
+                ['Zeytinyağlı Enginar', 'Sebze', 'aksam', ['enginar', 'pirinc', 'dereotu']],
+                ['Enginar Dolması', 'Sebze', 'aksam', ['enginar', 'pirinc', 'sogan', 'limon']],
+                ['Kıymalı Enginar', 'Et & Protein', 'aksam', ['enginar', 'kiyma', 'sogan']],
+                ['Tavuklu Enginar', 'Et & Protein', 'aksam', ['enginar', 'tavuk', 'havuc']],
+                ['Enginar Salatası', 'Sebze', 'ogle', ['enginar', 'limon', 'zeytinyagi', 'marul']],
+                ['Turplu Çoban Salata', 'Sebze', 'ogle', ['turp', 'domates', 'salatalik', 'biber']],
+                ['Turp Mezesi', 'Sebze', 'ogle', ['turp', 'yogurt', 'sarimsak']],
+                ['Turplu Havuç Salatası', 'Sebze', 'ogle', ['turp', 'havuc', 'limon']],
+                ['Turp ve Marul Salatası', 'Sebze', 'ogle', ['turp', 'marul', 'limon']],
+                ['Turplu Sandviç', 'Ekmek', 'ogle', ['turp', 'ekmek', 'peynir']],
+                ['Salatalıklı Çoban Salata', 'Sebze', 'ogle', ['salatalik', 'domates', 'biber', 'sogan']],
+                ['Salatalıklı Yoğurtlu Makarna', 'Bakliyat', 'ogle', ['salatalik', 'makarna', 'yogurt']],
+                ['Salatalıklı Sandviç', 'Ekmek', 'ogle', ['salatalik', 'ekmek', 'peynir']],
+                ['Avokadolu Yumurta', 'Et & Protein', 'kahvalti', ['avokado', 'yumurta', 'ekmek']],
+                ['Avokadolu Salata', 'Meyve', 'ogle', ['avokado', 'domates', 'limon', 'marul']],
+                ['Avokadolu Makarna Sosu', 'Bakliyat', 'ogle', ['avokado', 'makarna', 'sarimsak', 'limon']],
+                ['Avokadolu Tavuk Salatası', 'Et & Protein', 'ogle', ['avokado', 'tavuk', 'marul']],
+                ['Bal Kabaklı Mücver', 'Sebze', 'aksam', ['balkabagi', 'yumurta', 'un', 'peynir']],
+                ['Bal Kabaklı Börek', 'Sebze', 'ogle', ['balkabagi', 'yufka', 'peynir']],
+                ['Bal Kabağı Tatlısı', 'Sebze', 'ogle', ['balkabagi', 'seker', 'ceviz']]
+            ];
+            OTHER.forEach(([title, cat, slot, keys]) => {
+                add(title, cat, slot, '25 Dk', 'Kolay', keys, keys.map(k => { const f = nut(k); return f ? f.name : k; }), ['Malzemeleri hazırlayın.', 'Tarife uygun şekilde pişirin veya karıştırın.', 'Sıcak ya da soğuk servis edin.'], 'Kilerdeki ' + keys.map(k => { const f = nut(k); return f ? low(f.name) : k; }).join(', ') + ' birlikte değerlendirilir.');
+            });
+            // Sebze x sebze fırın karışımları ve proteinli kahvaltılar ile sayıyı zenginleştir
+            const V2 = V.filter(v => !['salatalik', 'turp'].includes(v[0]));
+            for (let i = 0; i < V2.length; i++) for (let j = i + 1; j < V2.length; j++) {
+                const [ak, an] = V2[i], [bk2, bn] = V2[j];
+                add(an + ' ve ' + bn + ' Fırın Sebze', 'Sebze', 'aksam', '40 Dk', 'Kolay', [ak, bk2, 'zeytinyagi', 'sarimsak'], ['2 adet ' + low(an), '2 adet ' + low(bn), 'zeytinyağı, sarımsak'], ['Sebzeleri doğrayıp tepsiye dizin.', 'Zeytinyağı ve sarımsakla harmanlayın.', '200°C fırında 30 dk pişirin.'], 'Buzdolabında kalan farklı sebzeler tek tepside değerlendirilir.');
+            }
+            return out;
+        }
+        (function () {
+            const t0 = performance.now();
+            v52BuildMoreRecipes().forEach(r => RECIPE_LIBRARY.push(r));
+            // Mutfakta anlamsız kombinasyonları ayıkla (limon tatlıları, avokado reçeli/cacığı vb.)
+            const odd = /^(Limonlu (Meyve Salatası|Labneli Tost|Krep|Süt|Reçel|Chia Puding|Pankek|Smoothie|Yoğurt Kasesi|Yulaflı Kek|Komposto|Sütlü Yulaf Lapası)|Avokadolu (Reçel|Cacık|Komposto|Ayran Çorbası \(Soğuk\)|Süt)|Karpuzlu Reçel|Kavunlu Reçel|(Havuçlu|Marullu|Turplu|Lahanalı) (Cacık|Ayran Çorbası \(Soğuk\))|Salatalıklı Kremalı Salata Sosu)$/;
+            for (let i = RECIPE_LIBRARY.length - 1; i >= 0; i--) if (RECIPE_LIBRARY[i].generated && odd.test(RECIPE_LIBRARY[i].title)) RECIPE_LIBRARY.splice(i, 1);
+            window.__recipeGenMs2 = performance.now() - t0;
+        })();
+
+
+        // ---------- v5.2.6 Tarifler sekmesi: bozulmaya yakın + kiler önceliği, rozetler, sayfalama ----------
+        let recipeVisibleCount = 24;
+        let recipeQuickFilter = 'all'; // all | urgent | pantry
+        const RECIPE_PAGE = 24;
+        function fmtTr(n) { return Number(n).toLocaleString('tr-TR'); }
+
+        function injectRecipeRescueChips() {
+            const chips = document.getElementById('recipe-category-chips');
+            if (!chips || document.getElementById('recipe-quick-chips')) return;
+            const row = document.createElement('div');
+            row.id = 'recipe-quick-chips';
+            row.className = 'flex flex-wrap gap-2';
+            row.innerHTML =
+                '<button type="button" id="chip-rescue-urgent" onclick="setRecipeQuickFilter(\'urgent\')" class="recipe-quick-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-100 text-rose-800 border border-rose-300 hover:bg-rose-200 transition-all">🚨 Bozulmaya Yakınları Kurtar</button>' +
+                '<button type="button" id="chip-pantry-match" onclick="setRecipeQuickFilter(\'pantry\')" class="recipe-quick-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200 transition-all">✅ Kilerimdekilerle</button>' +
+                '<button type="button" id="chip-all-recipes" onclick="setRecipeQuickFilter(\'all\')" class="recipe-quick-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sage-100 text-slate-700 border border-sage-200 hover:bg-sage-200 transition-all">📚 Tüm Tarifler</button>' +
+                '<span id="recipe-pantry-hint" class="w-full text-[11px] sm:text-xs text-slate-500 font-medium"></span>';
+            chips.parentNode.insertBefore(row, chips);
+            if (!document.getElementById('recipe-more-wrap')) {
+                const grid = document.getElementById('recipes-grid');
+                const wrap = document.createElement('div');
+                wrap.id = 'recipe-more-wrap';
+                wrap.className = 'flex flex-col items-center gap-2 pt-2';
+                wrap.innerHTML = '<p id="recipe-shown-count" class="text-xs font-semibold text-slate-500"></p>' +
+                    '<div class="flex flex-wrap justify-center gap-2">' +
+                    '<button type="button" id="btn-recipe-more" onclick="showMoreRecipes()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm">Daha Fazla Tarif Göster</button>' +
+                    '<button type="button" id="btn-recipe-all" onclick="showAllRecipes()" class="px-5 py-2.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-50 text-sm font-bold">Tümünü Göster</button>' +
+                    '</div>';
+                grid.parentNode.insertBefore(wrap, grid.nextSibling);
+            }
+        }
+        function setRecipeQuickFilter(f) {
+            recipeQuickFilter = recipeQuickFilter === f ? 'all' : f;
+            recipeVisibleCount = RECIPE_PAGE;
+            renderRecipeLibrary();
+        }
+        function showMoreRecipes() { recipeVisibleCount += RECIPE_PAGE; renderRecipeLibrary(); }
+        function showAllRecipes() { recipeVisibleCount = currentGeneratedRecipes.length; renderRecipeLibrary(); }
+
+        const _v52_setRecipeSearch = setRecipeSearch;
+        setRecipeSearch = function (v) { recipeVisibleCount = RECIPE_PAGE; _v52_setRecipeSearch(v); };
+        const _v52_setRecipeCategory = setRecipeCategory;
+        setRecipeCategory = function (c) { recipeVisibleCount = RECIPE_PAGE; _v52_setRecipeCategory(c); };
+
+        renderRecipeLibrary = function () {
+            injectRecipeControls();
+            injectRecipeRescueChips();
+            const pref = selectedRecipePref;
+            const q = ykNormalize(recipeSearchQuery);
+            let list = RECIPE_LIBRARY.map(r => {
+                const m = recipePantryMatch(r);
+                const urgentDays = m.urgent.map(i => getDaysRemaining(i.expiryDate));
+                return { r, m, urgentCount: m.urgent.length, pantryCount: m.rescued.length, minDays: urgentDays.length ? Math.min.apply(null, urgentDays) : 99, prefScore: scoreLibraryRecipe(r, pref).score };
+            });
+            if (q) list = list.filter(({ r }) => ykNormalize(r.title + ' ' + r.matchKeywords.join(' ') + ' ' + r.ingredientsList.join(' ') + ' ' + r.category).includes(q));
+            if (recipeCategoryFilter === 'Acil Kurtarma' || recipeQuickFilter === 'urgent') list = list.filter(x => x.urgentCount > 0);
+            if (recipeQuickFilter === 'pantry') list = list.filter(x => x.pantryCount > 0);
+            if (recipeCategoryFilter !== 'Tümü' && recipeCategoryFilter !== 'Acil Kurtarma') list = list.filter(({ r }) => r.category === recipeCategoryFilter);
+            // Varsayılan sıralama: önce bozulmaya yakın (≤4 gün) ürünleri kurtaranlar, sonra en çok kiler ürünü eşleşenler
+            list.sort((a, b) =>
+                (b.urgentCount > 0) - (a.urgentCount > 0) ||
+                b.urgentCount - a.urgentCount ||
+                a.minDays - b.minDays ||
+                b.pantryCount - a.pantryCount ||
+                b.prefScore - a.prefScore ||
+                a.r.title.localeCompare(b.r.title, 'tr'));
+            currentGeneratedRecipes = list.map(({ r }) => libraryRecipeToCard(r, pref));
+            const shown = currentGeneratedRecipes.slice(0, recipeVisibleCount);
+
+            const urgentItems = pantryItems.filter(i => getDaysRemaining(i.expiryDate) <= 4);
+            const cnt = document.getElementById('recipe-library-count');
+            if (cnt) cnt.textContent = fmtTr(RECIPE_LIBRARY.length) + ' tarif arasından ' + fmtTr(currentGeneratedRecipes.length) + ' eşleşti';
+            const hint = document.getElementById('recipe-pantry-hint');
+            if (hint) {
+                const rescueCount = RECIPE_LIBRARY.filter(r => recipePantryMatch(r).urgent.length > 0).length;
+                const pantryCount = RECIPE_LIBRARY.filter(r => recipePantryMatch(r).rescued.length > 0).length;
+                hint.textContent = pantryItems.length
+                    ? (urgentItems.length ? '🚨 Bozulmaya yakın ' + urgentItems.length + ' ürününüz (' + urgentItems.map(i => i.name).slice(0, 4).join(', ') + (urgentItems.length > 4 ? '…' : '') + ') ' + fmtTr(rescueCount) + ' tarifte kurtarılıyor. ' : '') + '✅ Kilerinizdeki ürünleri kullanan ' + fmtTr(pantryCount) + ' tarif var. Sıralama: önce bozulmaya yakınları kurtaranlar, sonra en çok kiler ürünü içerenler.'
+                    : 'Kilerinize ürün ekleyin; bozulmaya yakın ve kilerinizdeki ürünleri kullanan tarifler otomatik olarak en üste gelir.';
+            }
+            document.querySelectorAll('.recipe-quick-btn').forEach(b => {
+                const f = b.id === 'chip-rescue-urgent' ? 'urgent' : b.id === 'chip-pantry-match' ? 'pantry' : 'all';
+                b.setAttribute('aria-pressed', String(recipeQuickFilter === f));
+                b.classList.toggle('ring-2', recipeQuickFilter === f);
+                b.classList.toggle('ring-offset-1', recipeQuickFilter === f);
+                b.classList.toggle(f === 'urgent' ? 'ring-rose-500' : 'ring-emerald-500', recipeQuickFilter === f);
+            });
+            document.querySelectorAll('.recipe-cat-btn').forEach(b => {
+                const active = b.dataset.recipeCat === recipeCategoryFilter;
+                b.classList.toggle('bg-emerald-600', active); b.classList.toggle('text-white', active); b.classList.toggle('font-bold', active);
+                b.classList.toggle('bg-sage-100', !active); b.classList.toggle('text-slate-700', !active);
+            });
+            const grid = document.getElementById('recipes-grid');
+            if (grid) grid.classList.remove('hidden');
+            renderRecipesGrid(shown);
+            if (grid && currentGeneratedRecipes.length === 0) {
+                grid.innerHTML = '<div class="col-span-full bg-white rounded-3xl border border-sage-200 p-10 text-center text-sm text-slate-500">' +
+                    (recipeQuickFilter === 'urgent' ? 'Bozulmaya yakın (4 gün veya daha az) kiler ürününüzü kullanan tarif bulunamadı.' : recipeQuickFilter === 'pantry' ? 'Kilerinizdeki ürünleri kullanan tarif bulunamadı.' : 'Bu arama/filtre için tarif bulunamadı.') + '</div>';
+            }
+            const sc = document.getElementById('recipe-shown-count');
+            if (sc) sc.textContent = fmtTr(shown.length) + ' / ' + fmtTr(currentGeneratedRecipes.length) + ' tarif gösteriliyor';
+            const more = document.getElementById('btn-recipe-more');
+            const all = document.getElementById('btn-recipe-all');
+            const done = shown.length >= currentGeneratedRecipes.length;
+            if (more) more.classList.toggle('hidden', done);
+            if (all) all.classList.toggle('hidden', done);
+        };
+
+        // Kart rozetleri: kullanıcının kilerindeki tam ürün adları
+        renderRecipesGrid = function (recipes) {
+            _v4_renderRecipesGrid(recipes);
+            try {
+                const grid = document.getElementById('recipes-grid');
+                const arts = grid ? [...grid.querySelectorAll('article')] : [];
+                (recipes || []).forEach((r, idx) => {
+                    const art = arts[idx];
+                    if (!art || !r) return;
+                    const head = art.querySelector('h3');
+                    if (!head) return;
+                    const m = r.library ? recipePantryMatch(r) : { rescued: [], urgent: [] };
+                    const urgentNames = [...new Set(m.urgent.map(i => i.name))];
+                    const otherNames = [...new Set(m.rescued.filter(i => !m.urgent.includes(i)).map(i => i.name))];
+                    const row = document.createElement('div');
+                    row.className = 'flex flex-wrap gap-1.5 recipe-pantry-badges';
+                    let html = '';
+                    if (urgentNames.length) html += '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-extrabold">🚨 Kurtarılan: ' + escapeHtml(urgentNames.join(', ')) + '</span>';
+                    if (otherNames.length) html += '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold">✅ Kilerde Var: ' + escapeHtml(otherNames.join(', ')) + '</span>';
+                    if (!urgentNames.length && !otherNames.length && pantryItems.length) html += '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">Kilerinizde eşleşen ürün yok</span>';
+                    if (r.category) html += '<span class="px-2 py-0.5 rounded-full bg-sage-100 text-slate-700 text-[10px] font-bold">' + escapeHtml(r.category) + '</span>';
+                    if (r.slot) html += '<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-bold">' + escapeHtml(r.slot === 'kahvalti' ? 'Kahvaltı' : r.slot === 'aksam' ? 'Akşam' : 'Öğle') + '</span>';
+                    if (r.protein !== undefined) html += '<span class="px-2 py-0.5 rounded-full bg-orange-50 text-orange-800 border border-orange-200 text-[10px] font-bold">P ' + r.protein + 'g • K ' + r.carbs + 'g • Y ' + r.fat + 'g</span>';
+                    row.innerHTML = html;
+                    if (html) head.parentNode.insertBefore(row, head);
+                });
+            } catch (e) {}
+        };
+
+        // ---------- v5.2.7 Haftalık AI Menü: 21 benzersiz öğün, bozulmaya yakın > kiler önceliği ----------
+        let lastMenuDishSet = [];
+        try { lastMenuDishSet = JSON.parse(localStorage.getItem('yesilkiler_last_menu_set') || '[]') || []; } catch (e) { lastMenuDishSet = []; }
+        let synthesizedRescueDishes = [];
+        try { synthesizedRescueDishes = JSON.parse(localStorage.getItem('yesilkiler_synth_dishes') || '[]') || []; } catch (e) { synthesizedRescueDishes = []; }
+
+        function registerSynthDish(d) {
+            if (!MENU_DISHES.some(x => x.name === d.name)) MENU_DISHES.push(d);
+            if (!synthesizedRescueDishes.some(x => x.name === d.name)) synthesizedRescueDishes.push(d);
+        }
+        function restoreSynthDishes() {
+            synthesizedRescueDishes.forEach(d => { if (d && d.name && !MENU_DISHES.some(x => x.name === d.name)) MENU_DISHES.push(d); });
+        }
+        // Özel / eşleşmeyen ürünler için kurtarma tarifleri üret
+        function liSuffix(word) {
+            const w = String(word || '').toLocaleLowerCase('tr-TR');
+            const vowels = w.replace(/[^aeıioöuü]/g, '');
+            const last = vowels[vowels.length - 1] || 'e';
+            if ('aı'.includes(last)) return 'lı';
+            if ('ei'.includes(last)) return 'li';
+            if ('ou'.includes(last)) return 'lu';
+            return 'lü';
+        }
+        function synthesizeRescueDishesFor(item) {
+            const nm = String(item.name || '').trim();
+            if (!nm) return [];
+            const f = findNutrition(nm);
+            const key = f ? f.keys[0] : ykNormalize(nm);
+            const cat = (f && f.category) || item.category || 'Diğer';
+            const kcalBase = f ? Math.round(f.kcalPer100g * f.unitGrams / 100) : 150;
+            const L = nm.toLocaleLowerCase('tr-TR');
+            const variants = [];
+            if (cat === 'Meyve') {
+                variants.push(['kahvalti', nm + liSuffix(nm) + ' Yoğurtlu Kurtarma Kasesi', ['yogurt', 'yulaf'], ['1 adet ' + L, '1 kase yoğurt', '3 yk yulaf'], ['Meyveyi doğrayın.', 'Yoğurt ve yulafla karıştırın.', 'Servis edin.']]);
+                variants.push(['ogle', nm + ' Smoothie Kasesi', ['sut', 'muz'], ['2 adet ' + L, '1 su bardağı süt'], ['Meyveyi doğrayın.', 'Sütle blenderdan geçirin.', 'Üzerini süsleyip servis edin.']]);
+                variants.push(['aksam', nm + ' Kompostosu ve Meyve Tabağı', ['seker'], ['3 adet ' + L, 'şeker, su'], ['Meyveyi doğrayıp kaynatın.', 'Şeker ekleyin.', 'Soğuk servis edin.']]);
+            } else if (cat === 'Et & Tavuk & Balık') {
+                variants.push(['aksam', nm + ' Sote', ['sogan', 'biber'], ['300 gr ' + L, '1 soğan', '1 biber'], [nm + ' parçalarını mühürleyin.', 'Sebzeleri ekleyip soteleyin.', 'Sıcak servis edin.']]);
+                variants.push(['ogle', nm + ' Izgara Salata', ['marul', 'limon'], ['2 porsiyon ' + L, 'marul, limon'], [nm + ' ızgara yapın.', 'Yeşilliklerle tabağa alın.', 'Limonla servis edin.']]);
+                variants.push(['aksam', 'Fırında Sebzeli ' + nm, ['patates', 'havuc'], ['400 gr ' + L, 'patates, havuç'], ['Malzemeleri tepsiye dizin.', 'Baharatlayın.', 'Fırında pişirin.']]);
+                variants.push(['ogle', nm + ' Sandviç', ['ekmek', 'marul'], ['150 gr ' + L, 'ekmek, marul'], [nm + ' pişirin.', 'Ekmeğin arasına koyun.', 'Servis edin.']]);
+            } else if (cat === 'Süt Ürünü' || cat === 'Unlu Mamul') {
+                variants.push(['kahvalti', nm + ' ile Kahvaltı Tabağı', ['ekmek', 'domates'], [L, 'ekmek, domates'], ['Malzemeleri tabağa dizin.', 'Ekmekle servis edin.', 'Afiyet olsun.']]);
+                variants.push(['ogle', nm + liSuffix(nm) + ' Tost', ['ekmek', 'kasar'], [L, 'ekmek'], ['Ekmeğin arasına koyun.', 'Kızartın.', 'Servis edin.']]);
+                variants.push(['aksam', nm + ' ile Fırın Graten', ['patates', 'sut'], [L, 'patates, süt'], ['Patatesleri dizin.', nm + ' ve süt ekleyin.', 'Fırında pişirin.']]);
+            } else {
+                variants.push(['aksam', nm + ' Yemeği', ['sogan', 'domates', 'salca'], ['3 adet ' + L, '1 soğan', 'domates, salça'], ['Soğanı kavurun.', nm + ' ve salçayı ekleyin.', 'Yumuşayana kadar pişirin.']]);
+                variants.push(['ogle', nm + ' Çorbası', ['sogan', 'havuc'], ['2 adet ' + L, 'soğan, havuç'], ['Sebzeleri kavurun.', 'Su ekleyip pişirin.', 'Blenderdan geçirin.']]);
+                variants.push(['ogle', nm + ' Salatası', ['limon', 'zeytinyagi', 'marul'], ['2 adet ' + L, 'limon, zeytinyağı'], [nm + ' doğrayın.', 'Sosla harmanlayın.', 'Servis edin.']]);
+                variants.push(['aksam', 'Fırında ' + nm, ['zeytinyagi', 'sarimsak'], ['3 adet ' + L, 'zeytinyağı, sarımsak'], [nm + ' doğrayıp tepsiye alın.', 'Yağ ve sarımsak ekleyin.', 'Fırında pişirin.']]);
+                variants.push(['kahvalti', nm + liSuffix(nm) + ' Omlet', ['yumurta', 'kasar'], ['1 adet ' + L, '3 yumurta'], [nm + ' doğrayıp soteleyin.', 'Yumurtayı ekleyin.', 'Pişirin.']]);
+            }
+            const made = [];
+            variants.forEach(([slot, title, extraKeys, ingredients, steps]) => {
+                const d = {
+                    name: title, slot, emoji: getCategoryEmoji(cat), keys: [key].concat(extraKeys), synth: true,
+                    recipe: { id: 'synth-' + ykNormalize(title).replace(/\s+/g, '-'), title, category: cat === 'Et & Tavuk & Balık' ? 'Et & Protein' : cat === 'Süt Ürünü' ? 'Süt Ürünü' : cat === 'Unlu Mamul' ? 'Ekmek' : cat === 'Meyve' ? 'Meyve' : 'Sebze', prepTime: '25 Dk', difficulty: 'Kolay', kcal: kcalBase + 120, calories: (kcalBase + 120) + ' kcal', protein: 8, carbs: 20, fat: 7, matchKeywords: [key].concat(extraKeys), ingredientsList: ingredients, steps, zeroWasteTip: 'Bozulmaya yakın ' + L + ' bu tarifle değerlendirilir.', slot, library: true }
+                };
+                registerSynthDish(d);
+                made.push(d);
+            });
+            try { localStorage.setItem('yesilkiler_synth_dishes', JSON.stringify(synthesizedRescueDishes)); } catch (e) {}
+            return made;
+        }
+
+        function menuDishPantryInfo(d, urgent, others) {
+            const u = urgent.filter(i => dishMatchesItem(d, i));
+            const o = others.filter(i => dishMatchesItem(d, i));
+            return { u, o };
+        }
+
+        generateWeeklyMenu = function () {
+            if (pantryItems.length === 0) { showToast('Menü oluşturmak için önce kilerinize birkaç ürün ekleyin.', 'warning'); return; }
+            extendMenuDishesFromLibrary();
+            restoreSynthDishes();
+            const urgent = pantryItems.filter(i => getDaysRemaining(i.expiryDate) <= 4)
+                .sort((a, b) => getDaysRemaining(a.expiryDate) - getDaysRemaining(b.expiryDate));
+            const others = pantryItems.filter(i => getDaysRemaining(i.expiryDate) > 4);
+            // Hiçbir yemekle eşleşmeyen bozulmaya yakın ürünler için kurtarma tarifleri üret
+            urgent.concat(others).forEach(item => {
+                if (!MENU_DISHES.some(d => dishMatchesItem(d, item))) synthesizeRescueDishesFor(item);
+            });
+
+            const prev = new Set(lastMenuDishSet || []);
+            const slotsOrder = [];
+            for (let day = 0; day < 7; day++) MENU_SLOTS.forEach(([slot]) => slotsOrder.push({ slot, day }));
+
+            const usage = {}; // item.id -> count
+            urgent.forEach(i => usage[i.id] = 0);
+            const targetUses = item => getDaysRemaining(item.expiryDate) <= 2 ? 3 : 2;
+
+            function build(avoidPrev) {
+                const used = new Set();
+                const plan = { kahvalti: [], ogle: [], aksam: [] };
+                urgent.forEach(i => usage[i.id] = 0);
+                slotsOrder.forEach(({ slot, day }) => {
+                    let best = null, bestScore = -Infinity;
+                    MENU_DISHES.forEach(d => {
+                        if (d.slot !== slot || used.has(d.name)) return;
+                        const info = menuDishPantryInfo(d, urgent, others);
+                        let s = 0;
+                        info.u.forEach(item => {
+                            const dd = getDaysRemaining(item.expiryDate);
+                            const need = usage[item.id] < targetUses(item);
+                            const urgency = dd <= 0 ? 5 : dd <= 2 ? 4 : 2.5;
+                            s += (need ? 40 : 8) * urgency;
+                            // bozulmadan önce kullanılsın: son gününden sonraki günlere ceza
+                            if (day > Math.max(0, dd)) s -= 25;
+                            else if (day <= 3) s += (4 - day) * 2;
+                        });
+                        s += info.o.length * 9;
+                        if (info.u.length === 0 && info.o.length === 0) s -= 6;
+                        if (avoidPrev && prev.has(d.name)) s -= 30;
+                        s += Math.random() * 6;
+                        if (s > bestScore) { bestScore = s; best = { d, info }; }
+                    });
+                    if (!best) {
+                        const any = MENU_DISHES.find(d => !used.has(d.name));
+                        best = { d: any, info: menuDishPantryInfo(any, urgent, others) };
+                    }
+                    used.add(best.d.name);
+                    plan[slot][day] = best.d.name;
+                    best.info.u.forEach(i => usage[i.id]++);
+                });
+                return plan;
+            }
+
+            const planned = plan => {
+                const arr = [];
+                for (let day = 0; day < 7; day++) MENU_SLOTS.forEach(([slot]) => { const d = MENU_DISHES.find(x => x.name === plan[slot][day]); if (d) arr.push({ slot, day, d }); });
+                return arr;
+            };
+            const usesOf = (plan, item) => planned(plan).filter(x => dishMatchesItem(x.d, item));
+
+            function repair(plan, avoidPrev) {
+                // 1) Hiç kullanılmayan bozulmaya yakın ürünleri yerleştir
+                urgent.forEach(item => {
+                    if (usesOf(plan, item).length > 0) return;
+                    const cands = MENU_DISHES.filter(d => dishMatchesItem(d, item) && !planned(plan).some(x => x.d.name === d.name));
+                    let best = null;
+                    cands.forEach(d => {
+                        for (let day = 0; day < 7; day++) {
+                            if (d.slot !== MENU_SLOTS.find(s => s[0] === d.slot)[0]) continue;
+                            const cur = MENU_DISHES.find(x => x.name === plan[d.slot][day]);
+                            let loss = 0;
+                            if (cur) urgent.forEach(o => { if (dishMatchesItem(cur, o) && !dishMatchesItem(d, o) && usesOf(plan, o).length <= 1) loss += 100; });
+                            const sc = -loss - day * 2 + (avoidPrev && prev.has(d.name) ? -3 : 0) + others.filter(o => dishMatchesItem(d, o)).length;
+                            if (!best || sc > best.sc) best = { slot: d.slot, day, d, sc };
+                        }
+                    });
+                    if (best) plan[best.slot][best.day] = best.d.name;
+                });
+                // 2) Çok acil (≤2 gün) ürünler 2-3 farklı öğünde kullanılsın; diğer aciller en az 2
+                urgent.forEach(item => {
+                    const target = getDaysRemaining(item.expiryDate) <= 2 ? 2 : 1;
+                    let guard = 0;
+                    while (usesOf(plan, item).length < target && guard++ < 4) {
+                        const names = new Set(planned(plan).map(x => x.d.name));
+                        const cands = MENU_DISHES.filter(d => dishMatchesItem(d, item) && !names.has(d.name));
+                        let best = null;
+                        cands.forEach(d => {
+                            for (let day = 0; day < 7; day++) {
+                                const curName = plan[d.slot][day];
+                                const cur = MENU_DISHES.find(x => x.name === curName);
+                                if (cur && dishMatchesItem(cur, item)) continue;
+                                let loss = 0;
+                                if (cur) urgent.forEach(o => { if (o.id !== item.id && dishMatchesItem(cur, o) && !dishMatchesItem(d, o) && usesOf(plan, o).length <= 1) loss += 100; });
+                                const dd = getDaysRemaining(item.expiryDate);
+                                const sc = -loss - (day > Math.max(1, dd) ? 10 : 0) - day + urgent.filter(o => o.id !== item.id && dishMatchesItem(d, o)).length * 3 + others.filter(o => dishMatchesItem(d, o)).length - (avoidPrev && prev.has(d.name) ? 2 : 0);
+                                if (!best || sc > best.sc) best = { slot: d.slot, day, d, sc };
+                            }
+                        });
+                        if (!best || best.sc <= -100) break;
+                        plan[best.slot][best.day] = best.d.name;
+                    }
+                });
+            }
+
+            let plan = build(prev.size > 0);
+            repair(plan, prev.size > 0);
+            const overlap = p => planned(p).filter(x => prev.has(x.d.name)).length;
+            if (prev.size > 0 && overlap(plan) > 21 * 0.4) {
+                // Önceki menüyle çok benzer: önceki yemekleri daha güçlü cezalandırarak yeniden dene
+                for (let attempt = 0; attempt < 3 && overlap(plan) > 21 * 0.4; attempt++) {
+                    const alt = build(true);
+                    repair(alt, true);
+                    if (overlap(alt) < overlap(plan)) plan = alt;
+                    // hâlâ benzerse önceki menüdeki ve acil ürün taşımayan yemekleri değiştir
+                    if (overlap(plan) > 21 * 0.4) {
+                        planned(plan).forEach(x => {
+                            if (!prev.has(x.d.name) || overlap(plan) <= 21 * 0.4) return;
+                            const names = new Set(planned(plan).map(y => y.d.name));
+                            const carriesUnique = urgent.some(o => dishMatchesItem(x.d, o) && usesOf(plan, o).length <= 1);
+                            if (carriesUnique) return;
+                            const repl = MENU_DISHES.filter(d => d.slot === x.slot && !names.has(d.name) && !prev.has(d.name))
+                                .map(d => ({ d, s: menuDishPantryInfo(d, urgent, others).u.length * 20 + menuDishPantryInfo(d, urgent, others).o.length * 5 + Math.random() }))
+                                .sort((a, b) => b.s - a.s)[0];
+                            if (repl) plan[x.slot][x.day] = repl.d.name;
+                        });
+                        repair(plan, true);
+                    }
+                }
+            }
+            menuPlan = plan;
+            lastMenuDishSet = planned(plan).map(x => x.d.name);
+            try { localStorage.setItem('yesilkiler_last_menu_set', JSON.stringify(lastMenuDishSet)); } catch (e) {}
+            saveMenuPlan();
+            renderWeeklyMenu();
+            const rescued = urgent.filter(i => usesOf(plan, i).length > 0).length;
+            const uniq = new Set(lastMenuDishSet).size;
+            showToast(urgent.length ? 'Bozulmaya yakın ' + urgent.length + ' üründen ' + rescued + ' tanesi ' + uniq + ' farklı öğünlük haftalık menüye yerleştirildi! ♻️' : 'Kilerinizdeki ürünlere göre ' + uniq + ' farklı öğünlük haftalık menü oluşturuldu! 📅', 'success');
+        };
+
+        // Özet: her bozulmaya yakın ürün kaç öğünde, hangi gün/öğünlerde kurtarılıyor
+        const _v52_renderRescueMenuSummary = renderRescueMenuSummary;
+        renderRescueMenuSummary = function () {
+            _v52_renderRescueMenuSummary();
+            try {
+                const box = document.getElementById('rescue-menu-summary');
+                if (!box) return;
+                restoreSynthDishes();
+                const urgent = pantryItems.filter(i => getDaysRemaining(i.expiryDate) <= 4).sort((a, b) => getDaysRemaining(a.expiryDate) - getDaysRemaining(b.expiryDate));
+                const others = pantryItems.filter(i => getDaysRemaining(i.expiryDate) > 4);
+                const planned = [];
+                MENU_SLOTS.forEach(([slot, label]) => (menuPlan[slot] || []).forEach((name, day) => { if (name) planned.push({ slot, label, day, dish: MENU_DISHES.find(d => d.name === name) }); }));
+                if (!planned.length) return;
+                const dayName = d => d === 0 ? 'Bugün' : d === 1 ? 'Yarın' : (d + 1) + '. gün';
+                const rows = urgent.map(item => {
+                    const uses = planned.filter(p => p.dish && dishMatchesItem(p.dish, item)).sort((a, b) => a.day - b.day);
+                    const days = getDaysRemaining(item.expiryDate);
+                    return '<div class="px-3 py-2 rounded-xl ' + (uses.length ? 'bg-emerald-50/70' : 'bg-rose-50/70') + ' space-y-1">' +
+                        '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs font-bold text-slate-800">' + getCategoryEmoji(item.category) + ' ' + escapeHtml(item.name) + ' <span class="text-[10px] font-semibold text-slate-500">(' + (days < 0 ? 'süresi geçti' : days === 0 ? 'bugün son gün' : days + ' gün kaldı') + ')</span></span>' +
+                        '<span class="text-[11px] font-extrabold ' + (uses.length ? 'text-emerald-800' : 'text-rose-700') + '">' + (uses.length ? '♻️ ' + uses.length + ' öğünde kurtarılıyor' : '⚠️ Henüz menüde yok') + '</span></div>' +
+                        (uses.length ? '<p class="text-[11px] text-slate-600">' + escapeHtml(uses.map(u => dayName(u.day) + ' ' + u.label + ': ' + u.dish.name).join(' • ')) + '</p>' : '') + '</div>';
+                }).join('');
+                const uniq = new Set(planned.map(p => p.dish ? p.dish.name : '')).size;
+                const pantryMeals = planned.filter(p => p.dish && (urgent.some(i => dishMatchesItem(p.dish, i)) || others.some(i => dishMatchesItem(p.dish, i)))).length;
+                const otherRows = others.map(item => ({ item, n: planned.filter(p => p.dish && dishMatchesItem(p.dish, item)).length })).filter(x => x.n > 0)
+                    .map(x => '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">✅ ' + escapeHtml(x.item.name) + ' • ' + x.n + ' öğün</span>').join('');
+                box.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2"><i class="fa-solid fa-recycle text-emerald-600"></i><span>Bozulmaya Yakın ve Kilerdeki Ürünler İçin Kurtarma Planı</span></h3>' +
+                    '<button type="button" onclick="generateWeeklyMenu()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Kurtarma Menüsünü Yenile</button></div>' +
+                    '<p class="text-xs font-semibold text-slate-700">' + uniq + ' / ' + planned.length + ' öğün birbirinden farklı • ' + pantryMeals + ' öğün kilerinizdeki ürünleri kullanıyor' + (urgent.length ? ' • bozulmaya yakın ' + urgent.filter(i => planned.some(p => p.dish && dishMatchesItem(p.dish, i))).length + '/' + urgent.length + ' ürün kurtarılıyor' : '') + '</p>' +
+                    (urgent.length ? '<div class="space-y-1.5">' + rows + '</div>' : '<p class="text-xs text-slate-500">Şu an son tüketimi 4 gün içinde dolacak ürün yok; menü kilerinizdeki diğer ürünlere göre hazırlanır.</p>') +
+                    (otherRows ? '<div class="flex flex-wrap gap-1.5"><span class="text-[11px] font-bold text-slate-600 w-full">Kilerinizdeki diğer ürünlerin kullanımı:</span>' + otherRows + '</div>' : '') +
+                    '<p class="text-[11px] text-slate-500">Menü önce bozulmaya yakın (≤4 gün) ürünleri, sonra kilerinizdeki diğer ürünleri kullanır. "Kurtarma Menüsünü Yenile" her seferinde belirgin şekilde farklı, yine tüm acil ürünleri kurtaran bir menü üretir.</p>';
+            } catch (e) {}
+        };
+        // Menü hücrelerinde kilerdeki diğer ürünleri de göster
+        const _v52_decorateMenuCards = decorateMenuCards;
+        decorateMenuCards = function () {
+            _v52_decorateMenuCards();
+            try {
+                const grid = document.getElementById('menu-grid');
+                const inner = grid && grid.firstElementChild;
+                if (!inner) return;
+                const cells = [...inner.children];
+                MENU_SLOTS.forEach(([slot], si) => {
+                    for (let day = 0; day < 7; day++) {
+                        const cell = cells[8 + si * 8 + 1 + day];
+                        if (!cell || cell.querySelector('.menu-v52-pantry')) continue;
+                        const dish = MENU_DISHES.find(d => d.name === menuPlan[slot][day]);
+                        if (!dish) continue;
+                        const inPantry = pantryItems.filter(i => dishMatchesItem(dish, i) && getDaysRemaining(i.expiryDate) > 4);
+                        if (!inPantry.length) continue;
+                        const el = document.createElement('span');
+                        el.className = 'menu-v52-pantry block text-[9px] font-bold text-sky-800 leading-tight';
+                        el.textContent = '✅ Kilerde: ' + [...new Set(inPantry.map(i => shortName(i.name)))].join(', ');
+                        const extra = cell.querySelector('.menu-v5-extra');
+                        if (extra) extra.insertBefore(el, extra.firstChild); else cell.appendChild(el);
+                    }
+                });
+            } catch (e) {}
+        };
+
+</script>
 </body>
 </html>
